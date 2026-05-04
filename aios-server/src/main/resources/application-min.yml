@@ -1,0 +1,85 @@
+server:
+  port: 48080
+
+spring:
+  application:
+    name: aios-server
+
+  # 最小配置，不包含数据权限
+  autoconfigure:
+    exclude:
+      - cn.iocoder.aios.framework.idempotent.config.AiosIdempotentConfiguration
+      - cn.iocoder.aios.framework.apilog.config.AiosApiLogAutoConfiguration
+      - cn.iocoder.aios.framework.datapermission.config.AiosDataPermissionAutoConfiguration
+
+  main:
+    allow-circular-references: true
+
+  # 数据库配置
+  datasource:
+    dynamic:
+      datasource:
+        master:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://localhost:3306/ry_vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+          username: root
+          password: Raychiu123
+        slave:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://localhost:3306/ry_vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+          username: root
+          password: Raychiu123
+
+  # Elasticsearch配置
+  elasticsearch:
+    uris: http://localhost:9200
+
+  # Redis配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 10s
+      lettuce:
+        pool:
+          max-active: 200
+          max-wait: -1ms
+          max-idle: 10
+          min-idle: 0
+
+# 微信配置（开发环境使用虚拟配置）
+wx:
+  mp:
+    app-id: dummy_appid
+    secret: dummy_secret
+    enabled: false
+  miniapp:
+    appid: dummy_appid
+    secret: dummy_secret
+  cp:
+    enabled: false
+
+# MyBatis Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: NONE
+    banner: false
+  type-aliases-package: cn.iocoder.aios.module.*.dal.dataobject
+
+# 芋道配置
+aios:
+  captcha:
+    enable: false
+  info:
+    version: 1.0.0
+    base-package: cn.iocoder.aios
+  web:
+    admin-ui:
+      url: http://dashboard.aios.iocoder.cn
+  security:
+    permit-all_urls:
+      - /admin-api/mp/open/**

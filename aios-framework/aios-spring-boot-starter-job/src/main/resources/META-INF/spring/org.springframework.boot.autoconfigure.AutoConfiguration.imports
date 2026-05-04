@@ -1,0 +1,2 @@
+cn.iocoder.aios.framework.quartz.config.AiosQuartzAutoConfiguration
+cn.iocoder.aios.framework.quartz.config.AiosAsyncAutoConfiguration

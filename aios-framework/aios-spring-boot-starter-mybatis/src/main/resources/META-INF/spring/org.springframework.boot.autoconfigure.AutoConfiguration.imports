@@ -1,0 +1,3 @@
+cn.iocoder.aios.framework.datasource.config.AiosDataSourceAutoConfiguration
+cn.iocoder.aios.framework.mybatis.config.AiosMybatisAutoConfiguration
+cn.iocoder.aios.framework.translate.config.AiosTranslateAutoConfiguration

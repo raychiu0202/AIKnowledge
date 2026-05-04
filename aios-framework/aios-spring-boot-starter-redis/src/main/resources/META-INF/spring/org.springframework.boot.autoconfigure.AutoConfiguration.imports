@@ -1,0 +1,2 @@
+cn.iocoder.aios.framework.redis.config.AiosRedisAutoConfiguration
+cn.iocoder.aios.framework.redis.config.AiosCacheAutoConfiguration

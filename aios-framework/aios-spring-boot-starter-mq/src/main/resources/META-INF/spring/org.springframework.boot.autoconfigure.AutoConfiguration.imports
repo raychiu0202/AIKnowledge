@@ -1,0 +1,3 @@
+cn.iocoder.aios.framework.mq.redis.config.AiosRedisMQProducerAutoConfiguration
+cn.iocoder.aios.framework.mq.redis.config.AiosRedisMQConsumerAutoConfiguration
+cn.iocoder.aios.framework.mq.rabbitmq.config.AiosRabbitMQAutoConfiguration

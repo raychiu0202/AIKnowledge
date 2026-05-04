@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        iframe {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: white;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .log {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>AIOS 系统测试页面</h1>
+
+    <div class="test-section">
+        <h2>1. 测试前端服务状态</h2>
+        <button onclick="testFrontend()">测试前端服务</button>
+        <div id="frontend-result" class="test-result info">等待测试...</div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. 测试后端API</h2>
+        <button onclick="testBackend()">测试后端API</button>
+        <div id="backend-result" class="test-result info">等待测试...</div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. 测试验证码API</h2>
+        <button onclick="testCaptcha()">测试验证码API</button>
+        <div id="captcha-result" class="test-result info">等待测试...</div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. 实时预览</h2>
+        <button onclick="showLogin()">预览登录页</button>
+        <button onclick="showDocumentList()">预览文档列表</button>
+        <button onclick="showDocumentUpload()">预览文档上传</button>
+        <div id="preview-area">
+            <iframe id="preview-frame" width="100%" height="500" frameborder="0"></iframe>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>5. 日志</h2>
+        <button onclick="clearLog()">清空日志</button>
+        <div id="log-area" class="log"></div>
+    </div>
+
+    <script>
+        const logArea = document.getElementById('log-area');
+        const previewFrame = document.getElementById('preview-frame');
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] [${type}] ${message}`;
+            logArea.innerHTML += logEntry + '\n';
+            logArea.scrollTop = logArea.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLog() {
+            logArea.innerHTML = '';
+            log('日志已清空');
+        }
+
+        async function testFrontend() {
+            const resultDiv = document.getElementById('frontend-result');
+            resultDiv.className = 'test-result info';
+            resultDiv.innerHTML = '<span class="loading"></span> 测试中...';
+
+            try {
+                log('开始测试前端服务...');
+                const response = await fetch('http://localhost:84/');
+                if (response.ok) {
+                    const html = await response.text();
+                    if (html.includes('app-loading') || html.includes('VITE v5.1.4')) {
+                        resultDiv.className = 'test-result success';
+                        resultDiv.innerHTML = '✅ 前端服务正常，正在加载中';
+                        log('前端服务正常，Vite 开发服务器正在运行', 'success');
+                    } else if (html.includes('<!DOCTYPE html>') && html.includes('title>')) {
+                        resultDiv.className = 'test-result success';
+                        resultDiv.innerHTML = '✅ 前端服务正常，页面已加载';
+                        log('前端服务正常，HTML页面已返回', 'success');
+                    } else {
+                        resultDiv.className = 'test-result error';
+                        resultDiv.innerHTML = '❌ 前端服务异常，响应格式不正确';
+                        log('前端服务异常，响应格式不正确', 'error');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.className = 'test-result error';
+                resultDiv.innerHTML = '❌ 前端服务连接失败';
+                log(`前端服务连接失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testBackend() {
+            const resultDiv = document.getElementById('backend-result');
+            resultDiv.className = 'test-result info';
+            resultDiv.innerHTML = '<span class="loading"></span> 测试中...';
+
+            try {
+                log('开始测试后端API...');
+                const response = await fetch('http://localhost:48080/admin-api/system/auth/get-permission-info', {
+                    headers: {
+                        'Authorization': 'Bearer test-token'
+                    }
+                });
+
+                if (response.status === 401) {
+                    resultDiv.className = 'test-result success';
+                    resultDiv.innerHTML = '✅ 后端API正常，认证机制工作正常';
+                    log('后端API正常，401未认证状态符合预期', 'success');
+                } else if (response.ok) {
+                    resultDiv.className = 'test-result success';
+                    resultDiv.innerHTML = '✅ 后端API正常';
+                    log('后端API正常，可以访问', 'success');
+                } else {
+                    resultDiv.className = 'test-result error';
+                    resultDiv.innerHTML = '❌ 后端API异常';
+                    log(`后端API异常: HTTP ${response.status}`, 'error');
+                }
+            } catch (error) {
+                resultDiv.className = 'test-result error';
+                resultDiv.innerHTML = '❌ 后端API连接失败';
+                log(`后端API连接失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCaptcha() {
+            const resultDiv = document.getElementById('captcha-result');
+            resultDiv.className = 'test-result info';
+            resultDiv.innerHTML = '<span class="loading"></span> 测试中...';
+
+            try {
+                log('开始测试验证码API...');
+                const response = await fetch('http://localhost:48080/admin-api/system/captcha/get', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        captchaType: 'blockPuzzle'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.repCode === '0000' && data.repData && data.repData.originalImageBase64) {
+                        resultDiv.className = 'test-result success';
+                        resultDiv.innerHTML = '✅ 验证码API正常，图片数据获取成功';
+                        log('验证码API正常，成功获取验证码图片', 'success');
+
+                        // 显示验证码图片预览
+                        const img = document.createElement('img');
+                        img.src = 'data:image/png;base64,' + data.repData.originalImageBase64;
+                        img.style.maxWidth = '400px';
+                        img.style.marginTop = '10px';
+                        resultDiv.innerHTML += '<br>验证码图片预览:';
+                        resultDiv.appendChild(img);
+                    } else {
+                        resultDiv.className = 'test-result error';
+                        resultDiv.innerHTML = '❌ 验证码API响应异常';
+                        log(`验证码API响应异常: ${JSON.stringify(data)}`, 'error');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.className = 'test-result error';
+                resultDiv.innerHTML = '❌ 验证码API连接失败';
+                log(`验证码API连接失败: ${error.message}`, 'error');
+            }
+        }
+
+        function showLogin() {
+            log('预览登录页面');
+            previewFrame.src = 'http://localhost:84/#/login';
+        }
+
+        function showDocumentList() {
+            log('预览文档列表页面');
+            previewFrame.src = 'http://localhost:84/#/document/list';
+        }
+
+        function showDocumentUpload() {
+            log('预览文档上传页面');
+            previewFrame.src = 'http://localhost:84/#/document/upload';
+        }
+
+        // 页面加载时自动运行测试
+        window.onload = function() {
+            log('测试页面加载完成');
+            setTimeout(() => {
+                testFrontend();
+                testBackend();
+                testCaptcha();
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

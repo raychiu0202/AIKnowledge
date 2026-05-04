@@ -1,0 +1,2 @@
+cn.iocoder.aios.framework.tracer.config.AiosTracerAutoConfiguration
+cn.iocoder.aios.framework.tracer.config.AiosMetricsAutoConfiguration

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>登录测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+    <h1>登录测试页面</h1>
+    <div>
+        <label>用户名:</label>
+        <input type="text" id="username" value="admin">
+    </div>
+    <div>
+        <label>密码:</label>
+        <input type="password" id="password" value="admin123">
+    </div>
+    <div>
+        <label>租户ID:</label>
+        <input type="text" id="tenantId" value="1">
+    </div>
+    <button onclick="testLogin()">测试登录</button>
+    <div id="result"></div>
+
+    <script>
+        async function testLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const tenantId = document.getElementById('tenantId').value;
+
+            try {
+                const response = await axios.post('http://localhost:48080/admin-api/system/auth/login', {
+                    username: username,
+                    password: password
+                }, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'tenant-id': tenantId
+                    }
+                });
+
+                document.getElementById('result').innerHTML = `
+                    <h3>登录成功！</h3>
+                    <pre>${JSON.stringify(response.data, null, 2)}</pre>
+                    <p>Token: ${response.data.data.accessToken.substring(0, 20)}...</p>
+                `;
+            } catch (error) {
+                document.getElementById('result').innerHTML = `
+                    <h3>登录失败！</h3>
+                    <pre>${JSON.stringify(error.response?.data || error.message, null, 2)}</pre>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

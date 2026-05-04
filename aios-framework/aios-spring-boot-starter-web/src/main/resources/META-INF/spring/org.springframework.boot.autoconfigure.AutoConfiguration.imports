@@ -1,0 +1,7 @@
+cn.iocoder.aios.framework.apilog.config.AiosApiLogAutoConfiguration
+cn.iocoder.aios.framework.jackson.config.AiosJacksonAutoConfiguration
+cn.iocoder.aios.framework.swagger.config.AiosSwaggerAutoConfiguration
+cn.iocoder.aios.framework.web.config.AiosWebAutoConfiguration
+cn.iocoder.aios.framework.xss.config.AiosXssAutoConfiguration
+cn.iocoder.aios.framework.banner.config.AiosBannerAutoConfiguration
+cn.iocoder.aios.framework.encrypt.config.AiosApiEncryptAutoConfiguration

@@ -1,0 +1,4 @@
+cn.iocoder.aios.framework.idempotent.config.AiosIdempotentConfiguration
+cn.iocoder.aios.framework.lock4j.config.AiosLock4jConfiguration
+cn.iocoder.aios.framework.ratelimiter.config.AiosRateLimiterConfiguration
+cn.iocoder.aios.framework.signature.config.AiosApiSignatureAutoConfiguration
