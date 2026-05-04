@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 // ========== 配置 ==========
 const BASE_URL = 'http://localhost:84'
-const ZHIPU_API_KEY = 'a3d6733b64324578afc8cd7e68b9c7e1.WpyVEe5N8uoiiAam'
+const ZHIPU_API_KEY = process.env.ZHIPU_API_KEY || 'YOUR_ZHIPU_API_KEY_HERE'
 const SCREENSHOT_DIR = 'tests/screenshots/glm5-demo'
 
 // ========== 辅助函数 ==========
