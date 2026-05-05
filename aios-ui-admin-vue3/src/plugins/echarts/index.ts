@@ -4,6 +4,7 @@ import {
   BarChart,
   FunnelChart,
   GaugeChart,
+  GraphChart,
   LineChart,
   MapChart,
   PictorialBarChart,
@@ -45,7 +46,8 @@ echarts.use([
   PictorialBarChart,
   RadarChart,
   GaugeChart,
-  FunnelChart
+  FunnelChart,
+  GraphChart
 ])
 
 export default echarts

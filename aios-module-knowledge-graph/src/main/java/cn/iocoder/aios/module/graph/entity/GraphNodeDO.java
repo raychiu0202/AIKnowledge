@@ -4,12 +4,11 @@ import cn.iocoder.aios.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
-import java.time.LocalDateTime;
-
 /**
  * 图谱节点 DO
  *
- * @author AI Knowledge Team
+ * 统一存储 7 种实体类型：DOCUMENT / PERSON / DEPARTMENT / CONCEPT / MEDIA / CATEGORY / TAG
+ * MySQL 为主存储，Neo4j 可选同步
  */
 @TableName("ak_graph_node")
 @Data
@@ -26,38 +25,44 @@ public class GraphNodeDO extends BaseDO {
     private Long id;
 
     /**
-     * Neo4j节点ID
+     * 实体类型
+     * @see cn.iocoder.aios.module.graph.enums.GraphEntityType
      */
-    private String nodeId;
+    private String entityType;
 
     /**
-     * 节点标签（Document、Product等）
+     * 来源实体ID（文档ID / 用户ID / 分类ID / 标签ID 等）
      */
-    private String label;
+    private Long entityId;
 
     /**
-     * 节点名称
+     * 节点显示名称
      */
     private String name;
 
     /**
-     * 节点属性（JSON对象）
+     * 节点描述
+     */
+    private String description;
+
+    /**
+     * 扩展属性（JSON）
+     * 不同实体类型存储不同信息，如：
+     * - DOCUMENT: {status, securityLevel, fileExt, fileSize}
+     * - PERSON: {department, avatar, email}
+     * - CONCEPT: {conceptType, frequency}
+     * - MEDIA: {format, size, url}
      */
     private String properties;
 
     /**
-     * 来源文档ID
+     * Neo4j 节点ID（可选，Neo4j 启用时同步）
      */
-    private Long sourceDocId;
+    private String neo4jId;
 
     /**
-     * 创建时间
+     * 状态：0 正常，1 停用
      */
-    private LocalDateTime createTime;
-
-    /**
-     * 更新时间
-     */
-    private LocalDateTime updateTime;
+    private Integer status;
 
 }

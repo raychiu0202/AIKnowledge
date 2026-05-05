@@ -290,6 +290,38 @@
           </el-table>
           <el-empty v-else-if="vectorStatus.status !== 'none'" description="暂无分段数据" />
         </el-tab-pane>
+
+        <!-- Tab 3: 相关文档 -->
+        <el-tab-pane label="相关文档" name="related">
+          <div v-if="relatedDocsLoading" style="text-align: center; padding: 40px;">
+            <el-icon class="is-loading" :size="24"><Loading /></el-icon>
+            <p style="color: #909399; margin-top: 8px;">正在分析文档关联...</p>
+          </div>
+          <div v-else-if="relatedDocs.length === 0" style="text-align: center; padding: 40px; color: #909399;">
+            <el-empty description="暂无相关文档数据" :image-size="60" />
+          </div>
+          <el-table v-else :data="relatedDocs" border size="small">
+            <el-table-column prop="title" label="文档标题" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="relationLabel" label="关联类型" width="120">
+              <template #default="{ row }">
+                <el-tag size="small" type="info">{{ row.relationLabel }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="relevanceScore" label="相关度" width="100">
+              <template #default="{ row }">
+                <el-progress :percentage="Math.round(row.relevanceScore * 100)" :stroke-width="8" :show-text="true"
+                  :color="row.relevanceScore > 0.5 ? '#67C23A' : row.relevanceScore > 0.3 ? '#E6A23C' : '#909399'" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="categoryName" label="分类" width="120" />
+            <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
+            <el-table-column label="操作" width="80">
+              <template #default="{ row }">
+                <el-button link type="primary" size="small" @click="handleView(row.docId)">查看</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
       </el-tabs>
       <template #footer>
         <el-button @click="handleDownload(currentDocument?.id)">下载文件</el-button>
@@ -603,7 +635,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
-import { Upload, UploadFilled, Search } from '@element-plus/icons-vue'
+import { Upload, UploadFilled, Search, Loading } from '@element-plus/icons-vue'
 import {
   getDocumentPage,
   deleteDocument,
@@ -625,6 +657,7 @@ import {
   updateSegmentStatus
 } from '@/api/document/document'
 import type { DocumentCategoryVO, DocumentTagVO, SegmentVO, VectorizationStatusVO } from '@/api/document/document'
+import { getRelatedDocuments, type RelatedDocumentVO } from '@/api/knowledge-graph/graph'
 import { getClassifyLevelList, getDataCategoryList, matchClassifyRulesDetail, type ClassifyLevelVO, type DataCategoryVO } from '@/api/classify/classify'
 import { getAccessToken } from '@/utils/auth'
 import DocPreview from './components/DocPreview.vue'
@@ -639,6 +672,8 @@ const detailActiveTab = ref('info')
 // 分段管理状态
 const vectorStatus = ref<VectorizationStatusVO>({ status: 'none', totalSegments: 0, totalTokens: 0 })
 const segmentList = ref<SegmentVO[]>([])
+const relatedDocs = ref<RelatedDocumentVO[]>([])
+const relatedDocsLoading = ref(false)
 const segmentEditVisible = ref(false)
 const segmentEditContent = ref('')
 const segmentEditId = ref(0)
@@ -1143,6 +1178,7 @@ const handleView = async (id: number) => {
     // 重置分段状态
     vectorStatus.value = { status: 'none', totalSegments: 0, totalTokens: 0 }
     segmentList.value = []
+    relatedDocs.value = []
     detailDialogVisible.value = true
     getDocumentList()
   } catch (error) {
@@ -1155,6 +1191,23 @@ const handleView = async (id: number) => {
 const handleDetailTabChange = async (tab: string) => {
   if (tab === 'segments' && currentDocument.value) {
     await loadSegmentData(currentDocument.value.id)
+  }
+  if (tab === 'related' && currentDocument.value) {
+    await loadRelatedDocs(currentDocument.value.id)
+  }
+}
+
+// 加载相关文档
+const loadRelatedDocs = async (docId: number) => {
+  relatedDocsLoading.value = true
+  relatedDocs.value = []
+  try {
+    const res = await getRelatedDocuments(docId, 10)
+    relatedDocs.value = (res as any) || []
+  } catch (error) {
+    console.error('加载相关文档失败:', error)
+  } finally {
+    relatedDocsLoading.value = false
   }
 }
 

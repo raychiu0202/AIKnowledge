@@ -119,7 +119,7 @@ spring:
         master:
           url: jdbc:mysql://localhost:3306/ry_vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true
           username: root
-          password: Raychiu123
+          password: your-db-password
 ```
 
 ### 4.2 Redis配置

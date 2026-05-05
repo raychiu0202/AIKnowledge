@@ -21,8 +21,8 @@
         <module>aios-module-document</module>
         <!-- 搜索模块 -->
         <module>aios-module-search</module>
-        <!-- 知识图谱模块。默认注释，待开发 -->
-<!--        <module>aios-module-knowledge-graph</module>-->
+        <!-- 知识图谱模块 -->
+        <module>aios-module-knowledge-graph</module>
     </modules>
 
     <name>${project.artifactId}</name>

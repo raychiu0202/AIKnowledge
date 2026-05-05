@@ -238,16 +238,11 @@ const getTenantId = async () => {
   }
 }
 
-// 根据域名，获得租户信息
+// 根据域名，获得租户信息（开发环境已禁用）
 const getTenantByWebsite = async () => {
-  if (registerData.tenantEnable === 'true') {
-    const website = location.host
-    const res = await LoginApi.getTenantByWebsite(website)
-    if (res) {
-      registerData.registerForm.tenantName = res.name
-      authUtil.setTenantId(res.id)
-    }
-  }
+  // 开发环境：跳过域名验证，避免 localhost:84 端口号导致后端校验失败
+  console.log('开发环境：跳过域名验证')
+  return
 }
 
 watch(

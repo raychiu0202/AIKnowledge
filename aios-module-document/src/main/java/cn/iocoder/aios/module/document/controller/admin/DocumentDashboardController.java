@@ -114,11 +114,11 @@ public class DocumentDashboardController {
     @Operation(summary = "获取文件类型分布")
     @PreAuthorize("@ss.hasPermission('document:document:query')")
     public CommonResult<List<DashboardDistributionVO>> getFileTypeDistribution() {
-        // 使用原生 SQL 按文件类型分组统计
         List<DocumentDO> allDocs = documentMapper.selectList(new LambdaQueryWrapperX<DocumentDO>()
-                .eq(DocumentDO::getDeleted, false).select(DocumentDO::getFileType));
+                .eq(DocumentDO::getDeleted, false));
         java.util.Map<String, Long> typeCount = new java.util.LinkedHashMap<>();
         for (DocumentDO doc : allDocs) {
+            if (doc == null) continue;
             String type = doc.getFileType();
             if (type == null || type.isEmpty()) {
                 type = "未知";

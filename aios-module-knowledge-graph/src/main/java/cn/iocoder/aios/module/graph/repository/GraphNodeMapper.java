@@ -5,30 +5,47 @@ import cn.iocoder.aios.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.aios.module.graph.entity.GraphNodeDO;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
  * 图谱节点 Mapper
- *
- * @author AI Knowledge Team
  */
 @Mapper
 public interface GraphNodeMapper extends BaseMapperX<GraphNodeDO> {
 
-    default List<GraphNodeDO> selectByLabel(String label) {
+    default List<GraphNodeDO> selectByEntityType(String entityType) {
         return selectList(new LambdaQueryWrapperX<GraphNodeDO>()
-                .eq(GraphNodeDO::getLabel, label));
+                .eq(GraphNodeDO::getEntityType, entityType)
+                .eq(GraphNodeDO::getStatus, 0)
+                .orderByDesc(GraphNodeDO::getId));
     }
 
-    default List<GraphNodeDO> selectBySourceDocId(Long sourceDocId) {
-        return selectList(new LambdaQueryWrapperX<GraphNodeDO>()
-                .eq(GraphNodeDO::getSourceDocId, sourceDocId));
-    }
-
-    default GraphNodeDO selectByNodeId(String nodeId) {
+    default GraphNodeDO selectByEntity(String entityType, Long entityId) {
         return selectOne(new LambdaQueryWrapperX<GraphNodeDO>()
-                .eq(GraphNodeDO::getNodeId, nodeId)
-                .last("LIMIT 1"));
+                .eq(GraphNodeDO::getEntityType, entityType)
+                .eq(GraphNodeDO::getEntityId, entityId));
+    }
+
+    default List<GraphNodeDO> selectByEntityTypes(List<String> entityTypes) {
+        return selectList(new LambdaQueryWrapperX<GraphNodeDO>()
+                .in(GraphNodeDO::getEntityType, entityTypes)
+                .eq(GraphNodeDO::getStatus, 0)
+                .orderByDesc(GraphNodeDO::getId));
+    }
+
+    default List<GraphNodeDO> searchByName(String keyword) {
+        return selectList(new LambdaQueryWrapperX<GraphNodeDO>()
+                .like(GraphNodeDO::getName, keyword)
+                .eq(GraphNodeDO::getStatus, 0)
+                .orderByDesc(GraphNodeDO::getId));
+    }
+
+    default List<GraphNodeDO> selectByEntityTypeAndEntityIds(String entityType, Collection<Long> entityIds) {
+        return selectList(new LambdaQueryWrapperX<GraphNodeDO>()
+                .eq(GraphNodeDO::getEntityType, entityType)
+                .in(GraphNodeDO::getEntityId, entityIds)
+                .eq(GraphNodeDO::getStatus, 0));
     }
 
 }

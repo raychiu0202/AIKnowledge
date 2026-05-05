@@ -83,21 +83,6 @@ public class DocumentController {
             createReqVO.setSecretLevel(suggestedLevel);
         }
         Long documentId = documentService.createDocument(createReqVO);
-        // 处理新标签（用户自由输入的标签名称，自动创建）
-        if (createReqVO.getTagNames() != null && !createReqVO.getTagNames().isEmpty()) {
-            for (String tagName : createReqVO.getTagNames()) {
-                Long tagId = tagService.getOrCreateByName(tagName);
-                if (tagId != null) {
-                    tagService.bindTagToDocument(documentId, tagId);
-                }
-            }
-        }
-        // 绑定已有标签
-        if (createReqVO.getTagIds() != null) {
-            for (Long tagId : createReqVO.getTagIds()) {
-                tagService.bindTagToDocument(documentId, tagId);
-            }
-        }
         return success(documentId);
     }
 
@@ -106,31 +91,6 @@ public class DocumentController {
     @PreAuthorize("@ss.hasPermission('document:document:update')")
     public CommonResult<Boolean> updateDocument(@Valid @RequestBody DocumentUpdateReqVO updateReqVO) {
         documentService.updateDocument(updateReqVO);
-        // 更新标签绑定（先删后增）
-        if (updateReqVO.getTagIds() != null || updateReqVO.getTagNames() != null) {
-            // 先移除所有旧的绑定
-            List<DocumentTagDO> oldTags = tagService.getTagsByDocumentId(updateReqVO.getId());
-            if (oldTags != null) {
-                for (DocumentTagDO oldTag : oldTags) {
-                    tagService.unbindTagFromDocument(updateReqVO.getId(), oldTag.getId());
-                }
-            }
-            // 处理新标签（用户自由输入的标签名称，自动创建）
-            if (updateReqVO.getTagNames() != null && !updateReqVO.getTagNames().isEmpty()) {
-                for (String tagName : updateReqVO.getTagNames()) {
-                    Long tagId = tagService.getOrCreateByName(tagName);
-                    if (tagId != null) {
-                        tagService.bindTagToDocument(updateReqVO.getId(), tagId);
-                    }
-                }
-            }
-            // 绑定已有标签
-            if (updateReqVO.getTagIds() != null) {
-                for (Long tagId : updateReqVO.getTagIds()) {
-                    tagService.bindTagToDocument(updateReqVO.getId(), tagId);
-                }
-            }
-        }
         return success(true);
     }
 

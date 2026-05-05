@@ -64,3 +64,7 @@ package-lock.json
 
 # Dev scripts
 *.sh
+
+# Build artifacts
+BOOT-INF/
+LOG_FILE_IS_UNDEFINED

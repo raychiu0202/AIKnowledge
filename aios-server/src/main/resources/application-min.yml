@@ -11,6 +11,10 @@ spring:
       - cn.iocoder.aios.framework.idempotent.config.AiosIdempotentConfiguration
       - cn.iocoder.aios.framework.apilog.config.AiosApiLogAutoConfiguration
       - cn.iocoder.aios.framework.datapermission.config.AiosDataPermissionAutoConfiguration
+      # 排除 Neo4j 自动配置（Neo4j 未启用时避免连接失败）
+      - org.springframework.boot.autoconfigure.data.neo4j.Neo4jDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.neo4j.Neo4jReactiveDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.neo4j.Neo4jAutoConfiguration
 
   main:
     allow-circular-references: true
@@ -23,12 +27,12 @@ spring:
           driver-class-name: com.mysql.cj.jdbc.Driver
           url: jdbc:mysql://localhost:3306/ry_vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
           username: root
-          password: Raychiu123
+          password: ${DB_PASSWORD:123456}
         slave:
           driver-class-name: com.mysql.cj.jdbc.Driver
           url: jdbc:mysql://localhost:3306/ry_vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
           username: root
-          password: Raychiu123
+          password: ${DB_PASSWORD:123456}
 
   # Elasticsearch配置
   elasticsearch:
@@ -74,6 +78,14 @@ mybatis-plus:
 aios:
   captcha:
     enable: false
+  # 图谱配置
+  graph:
+    neo4j:
+      enabled: false  # Neo4j 默认关闭，启用时需取消排除 Neo4j AutoConfiguration
+    entity-extraction:
+      enabled: false  # AI 实体提取（需要 Ollama 运行，启用后自动从文档内容提取人名/概念等实体）
+    relation-discovery:
+      enabled: false  # 文档间关系发现（启用后自动发现相似/引用关系）
   info:
     version: 1.0.0
     base-package: cn.iocoder.aios

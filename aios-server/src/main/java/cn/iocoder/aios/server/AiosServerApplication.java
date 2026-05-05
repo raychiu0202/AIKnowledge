@@ -18,7 +18,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
         exclude = {
                 org.springframework.ai.vectorstore.qdrant.autoconfigure.QdrantVectorStoreAutoConfiguration.class,
                 org.springframework.ai.vectorstore.milvus.autoconfigure.MilvusVectorStoreAutoConfiguration.class,
-                org.springframework.ai.vectorstore.redis.autoconfigure.RedisVectorStoreAutoConfiguration.class
+                org.springframework.ai.vectorstore.redis.autoconfigure.RedisVectorStoreAutoConfiguration.class,
+                org.springframework.boot.autoconfigure.data.neo4j.Neo4jDataAutoConfiguration.class,
+                org.springframework.boot.autoconfigure.data.neo4j.Neo4jReactiveDataAutoConfiguration.class,
+                org.springframework.boot.autoconfigure.neo4j.Neo4jAutoConfiguration.class
         }
 )
 public class AiosServerApplication {

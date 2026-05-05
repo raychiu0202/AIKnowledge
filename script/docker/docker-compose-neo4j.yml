@@ -1,0 +1,31 @@
+# Neo4j 知识图谱数据库
+# 用于验证知识图谱功能，验证完成后可停止：docker stop aknowledge-neo4j
+# 启动：docker compose -f docker-compose-neo4j.yml up -d
+# 停止：docker stop aknowledge-neo4j
+# 数据持久化到 Docker volume neo4j_data
+
+version: "3.4"
+
+services:
+  neo4j:
+    container_name: aknowledge-neo4j
+    image: neo4j:5-community
+    restart: unless-stopped
+    ports:
+      - "7474:7474"   # HTTP Browser
+      - "7687:7687"   # Bolt protocol
+    environment:
+      NEO4J_AUTH: neo4j/neo4j123
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+
+volumes:
+  neo4j_data:
+    driver: local
+  neo4j_logs:
+    driver: local

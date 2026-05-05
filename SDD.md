@@ -1,7 +1,7 @@
 # 企业级 AI 知识库管理平台 - 软件设计说明书（SDD）
 
-**版本**：3.0
-**日期**：2026-05-04
+**版本**：4.0
+**日期**：2026-05-05
 **技术基线**：后端：OpenJDK 17 + Spring Boot 3.4.7 + Spring AI 1.1.2  前端：Vue 3
 
 ---
@@ -88,19 +88,16 @@
 
 | 模块名 | 包路径示例 | 职责 | 拆分后微服务名称 | 启动入口 |
 |--------|-----------|------|----------------|----------|
-| `ak-common` | `com.ak.common` | 通用工具、异常、常量、统一响应、日志切面 | 无（jar 包） | - |
-| `ak-domain` | `com.ak.domain` | 实体类、DTO、VO、枚举、事件定义 | 无（jar 包） | - |
-| `ak-infrastructure` | `com.ak.infrastructure` | MySQL/Redis/MinIO/ES/Neo4j 配置、Repository 基础实现 | 无（jar 包） | - |
-| `ak-auth` | `com.ak.auth` | 用户认证、JWT、RBAC、审计日志 | `auth-service` | `AuthApplication` |
-| `ak-document` | `com.ak.document` | 文档上传/下载/预览/版本管理、分类标签关联 | `document-service` | `DocumentApplication` |
-| `ak-search` | `com.ak.search` | 全文检索、向量检索、混合搜索、索引同步 | `search-service` | `SearchApplication` |
-| `ak-ai` | `com.ak.ai` | 切片、向量化、RAG 流水线、Ollama 调用、智能推荐 | `ai-service` | `AiApplication` |
-| `ak-knowledge-graph` | `com.ak.graph` | 实体关系建模、Neo4j 操作、图谱可视化 API | `graph-service` | `GraphApplication` |
-| `ak-classify` | `com.ak.classify` | 数据分类分级标准、规则管理、分级标注、密级权限校验、审计追踪 | `classify-service` | `ClassifyApplication` |
-| `ak-data-category` | `com.ak.classify` | 合规数据分类（个人信息类、商业秘密类等），区别于文档内容分类 | 复用 `classify-service` | - |
-| `ak-admin` | `com.ak.admin` | 后台管理 API 聚合（可选，不聚合可直接走各服务） | `admin-service` | `AdminApplication` |
-| `ak-boot` | `com.ak.boot` | 单体模式下的组合启动器（仅用于快速部署） | 无（单体入口） | `KnowledgeApplication` |
-| `ak-gateway` | `com.ak.gateway` | Spring Cloud Gateway（后期启用） | `gateway` | `GatewayApplication` |
+| `aios-dependencies` | `cn.iocoder.aios` | 依赖版本管理（BOM） | 无（jar 包） | - |
+| `aios-framework` | `cn.iocoder.aios.framework` | 核心框架：安全认证、MyBatis配置、Web基础、Redis等 | 无（jar 包） | - |
+| `aios-module-system` | `cn.iocoder.aios.module.system` | 用户、角色、权限、部门、字典、租户管理 | `system-service` | - |
+| `aios-module-infra` | `cn.iocoder.aios.module.infra` | 文件上传、代码生成、定时任务、监控、日志 | `infra-service` | - |
+| `aios-module-document` | `cn.iocoder.aios.module.document` | 文档上传/下载/预览、分类标签、密级管理、数据分类分级、AI标签推荐 | `document-service` | - |
+| `aios-module-search` | `cn.iocoder.aios.module.search` | ES全文检索、向量语义检索、智能搜索（统一入口）、索引同步 | `search-service` | - |
+| `aios-module-ai` | `cn.iocoder.aios.module.ai` | AI对话、绘图、音乐、写作、多模型支持(20+平台)、RAG问答、知识库管理 | `ai-service` | - |
+| `aios-module-knowledge-graph` | `cn.iocoder.aios.module.graph` | 知识图谱可视化、节点/关系CRUD、路径查询、自动同步、实体提取、关系发现 | `graph-service` | - |
+| `aios-server` | `cn.iocoder.aios.server` | 单体模式启动器（组合所有模块） | 无（单体入口） | `AiosServerApplication` |
+| `aios-ui-admin-vue3` | - | Vue 3 前端管理后台 | 无（独立前端） | `pnpm dev` |
 
 ### 3.2 模块详细设计
 
@@ -142,132 +139,143 @@
 - **安全过滤器**：JWT 解析 + 上下文填充（SecurityContextHolder）
 - **依赖**：`ak-common`, `ak-domain`, `ak-infrastructure`
 
-#### 3.2.5 `ak-document` —— 文档管理模块
+#### 3.2.5 `aios-module-document` —— 文档管理模块
 - **核心 API**：
-  - `POST /doc/upload`：上传文件（支持分片）
-  - `GET /doc/{id}`：获取文档元数据
-  - `GET /doc/{id}/download`：下载文件（权限校验）
-  - `GET /doc/{id}/preview`：预览（返回 HTML 或图片）
-  - `PUT /doc/{id}`：更新文档（新版本）
-  - `DELETE /doc/{id}`：删除（软删除）
-  - `GET /doc/{id}/versions`：版本列表
-  - `POST /doc/{id}/category`：设置分类
-  - `POST /doc/{id}/tags`：打标签
+  - `POST /document/document/create`：创建文档（含文件上传）
+  - `GET /document/document/page`：文档分页查询（支持分类/标签/密级/数据分类/关键词筛选）
+  - `GET /document/document/get`：获取文档详情
+  - `PUT /document/document/update`：更新文档元数据
+  - `DELETE /document/document/delete`：删除文档（软删除）
+  - `GET /document/document/download-file`：下载文件
+  - `POST /document/document/suggest-tags`：AI 标签建议（基于标题+摘要）
+  - `POST /document/document/suggest-tags-from-file`：AI 标签建议（基于文件内容）
+  - `GET /document/document/segments`：获取文档分段列表
+  - `PUT /document/document/segment/update`：编辑分段
+  - `PUT /document/document/segment/status`：启用/禁用分段
+  - `GET /document/category/tree`：分类树形查询
+  - `POST/PUT/DELETE /document/category/*`：分类 CRUD
+  - `GET /document/tag/list`：标签列表
+  - `POST/PUT/DELETE /document/tag/*`：标签 CRUD + 绑定/解绑
+  - `GET/POST/PUT/DELETE /classify/level/*`：分级标准 CRUD
+  - `GET/POST/PUT/DELETE /classify/rule/*`：分类规则 CRUD + 匹配引擎
+  - `GET/POST/PUT/DELETE /classify/data-category/*`：合规数据分类 CRUD
+  - `POST /classify/apply/*`：文档分级标注
+  - `GET /classify/audit/page`：分级审计日志
+  - `GET /classify/dashboard`：分级统计仪表盘
 - **业务流程**：
-  - 上传 → 保存 MinIO → 入库 → 发送 `DocUploadEvent`（异步触发内容抽取、切片、向量化）
-- **依赖**：`ak-common`, `ak-domain`, `ak-infrastructure`
+  - 上传 → 保存 MinIO → 入库 → 发布 `DocumentChangeEvent`（异步触发 ES 索引同步 + 图谱同步 + 向量化）
+- **密级权限**：`SecretLevelInterceptor`（AOP）自动过滤超出用户密级的数据
+- **依赖**：`aios-framework`
 
-#### 3.2.6 `ak-search` —— 智能搜索模块（统一入口）
-- **设计理念**：面向用户提供**统一搜索入口**，底层同时执行 ES 关键词检索 + 知识库向量语义检索，技术细节对用户透明。类似 Google AI Overview 模式。
+#### 3.2.6 `aios-module-search` —— 智能搜索模块（统一入口）
+- **设计理念**：面向用户提供**统一搜索入口**，底层同时执行 ES 关键词检索 + 知识库向量语义检索 + AI 回答生成，技术细节对用户透明。类似 Google AI Overview 模式。搜索页支持三种视图（列表/图谱/对话）。
 - **核心 API**：
+  - `POST /search/keyword`：关键词搜索（ES 全文检索，MultiMatchQuery + 高亮）
+  - `POST /search/semantic`：语义搜索（向量检索）
+  - `POST /search/mixed`：混合搜索（关键词 + 向量）
   - `POST /search/smart`：**统一智能搜索**（一次请求，返回 AI 回答 + 文档列表）
-    - 入参：关键词/问题、筛选条件（分类/标签/密级）、分页
+    - 入参：关键词/问题、筛选条件（分类/标签/密级/数据分类）、分页
     - 返回：`aiAnswer`（AI 总结回答 + 引用来源）+ `documents`（ES 关键词匹配文档列表）
-  - `POST /search/keyword`：关键词搜索（ES 全文检索，内部使用）
-  - `POST /search/semantic`：语义搜索（向量检索，内部使用）
-  - `POST /search/sync`：同步索引（管理员触发全量/增量）
+  - `POST /search/sync`：同步索引（全量/增量/单文档）
+  - `GET /search/history`：搜索历史
+  - `POST /search/vectorize`：文档向量化
 - **工作流程**：
   1. 用户输入问题/关键词 → 同时触发 ES 检索 + 向量检索
   2. 向量检索命中 → 调用 AI 生成总结回答 + 引用来源
-  3. ES 检索命中 → 返回关键词匹配的文档列表
+  3. ES 检索命中 → 返回关键词匹配的文档列表（标题高亮、相关度排序）
   4. 合并返回 → 前端上方显示 AI 回答，下方显示文档列表
-- **抽象设计**：初期使用 MySQL 全文索引，Phase 3 无缝切换至 ES（通过配置开关）
-- **索引结构**：见 5.2 节
-- **依赖**：`ak-common`, `ak-domain`, `ak-infrastructure`
+- **事件驱动**：监听 `DocumentChangeEvent`，文档变更时自动同步 ES 索引
+- **依赖**：`aios-framework`, `aios-module-ai`（可选，向量检索时调用）
 
-#### 3.2.7 `ak-ai` —— AI 问答 + 文档向量化模块
+#### 3.2.7 `aios-module-ai` —— AI 模块
 - **设计理念：文档即知识**。上传文档自动分段向量化，无需独立知识库管理。所有「已发布」文档自动参与 AI 检索。
 - **核心 API**：
-  - `POST /ai/chat`：普通对话（无上下文）
-  - `POST /ai/rag`：RAG 问答（自动从所有已发布文档检索相关分段，返回答案 + 引用）
-  - `POST /ai/recommend`：基于用户行为推荐文档
-  - 文档向量化 API（内部调用，不暴露独立菜单）：
-    - `GET /document/document/segments`：获取文档分段列表（集成到文档详情页）
-    - `PUT /document/document/segment/update`：编辑分段
-    - `PUT /document/document/segment/status`：启用/禁用分段
+  - `POST /ai/chat/conversation/create`：创建对话
+  - `POST /ai/chat/conversation/delete`：删除对话
+  - `GET /ai/chat/conversation/my-page`：我的对话列表
+  - `POST /ai/chat/message/send`：发送消息（支持 SSE 流式响应）
+  - `GET /ai/chat/message/list`：消息历史
+  - AI 绘图、音乐、写作等 Controller
+  - AI 知识库管理（内部使用）：`/ai/knowledge/*`
+  - API 密钥管理：`/ai/api-key/*`
+  - 模型管理：`/ai/model/*`
+  - 角色管理：`/ai/chat-role/*`
+- **多模型支持**（20+ 平台）：
+  - 国内：通义千问、文心一言、讯飞星火、智谱GLM、DeepSeek
+  - 国外：OpenAI、Claude、Gemini、Ollama、Midjourney、Suno
 - **自动向量化流程**：
-  1. 用户上传文档并发布 → 触发 `DocPublishEvent`
-  2. 异步监听器：提取文本 → 分段 → 调用向量模型 → 存储向量
+  1. 用户上传文档并发布 → 触发 `DocumentChangeEvent`
+  2. 异步监听器 `DocumentKnowledgeSyncListener`：提取文本 → 分段 → 调用向量模型 → 存储向量
   3. 向量化状态回写到文档记录（向量化中/已完成/失败）
   4. 文档删除 → 级联删除分段和向量
   5. 文档编辑 → 重新分段向量化
 - **内部组件**：
-  - `DocumentChunker`：文本切片器（按 Token 数分段）
-  - `EmbeddingService`：调用本地 embedding 模型（Ollama Embedding API）
-  - `VectorRetriever`：调用向量存储进行语义检索
-  - `OllamaClient`：HTTP 调用 Ollama `/api/generate`
-  - `PromptTemplate`：模板管理
-  - `AiKnowledgeDocumentService`：文档自动分段管理（内部使用）
+  - `AiChatMessageServiceImpl`：对话消息服务（含 RAG 自动检索）
+  - `DocumentKnowledgeSyncListener`：文档发布自动向量化
+  - `AiKnowledgeDocumentService`：文档自动分段管理
   - `AiKnowledgeSegmentService`：分段 CRUD
+  - `AiTagSuggestService`：AI 标签推荐服务
+  - `SearchRagService`：智能搜索 RAG 服务
 - **全局配置**：向量模型、分段大小、Top K、相似度阈值在系统设置中统一配置
-- **依赖**：`ak-common`, `ak-domain`, `ak-infrastructure`
+- **⚠️ 向量化临时禁用**：因 16GB 内存不足导致 OOM，已优化为 RedisVectorStore + Caffeine LRU 缓存，待内存充裕后通过配置开关重新启用
+- **依赖**：`aios-framework`, Spring AI 1.1.2
 
-#### 3.2.8 `ak-knowledge-graph` —— 知识图谱模块
+#### 3.2.8 `aios-module-knowledge-graph` —— 知识图谱模块
 - **核心 API**：
-  - `GET /graph/node/{id}/neighbors`：邻居查询
-  - `POST /graph/path`：最短路径
-  - `POST /graph/relation`：添加关系
-  - `GET /graph/visualization`：返回节点+边数据（供前端 G6 渲染）
-  - `POST /graph/import`：批量导入实体关系（CSV）
-- **数据模型**：
-  - Neo4j 节点 Label：`Document`, `Product`, `Customer`, `Issue`, `Solution`
-  - 关系类型：`REFERENCES`, `HAS_ISSUE`, `RESOLVED_BY`, `RELATED`
-- **同步机制**：监听 `DocUploadEvent`，从文档内容中抽取实体关系（调用 `ak-ai` 的 NLP 能力）
-- **依赖**：`ak-common`, `ak-domain`, `ak-infrastructure`, 可选 Feign 依赖 `ak-ai`
+  - `GET /graph/visualization`：获取可视化数据（支持关键词+类型过滤）
+  - `POST /graph/search`：搜索节点
+  - `GET /graph/node/{id}`：查询节点详情及邻居
+  - `POST /graph/path`：最短路径查询（BFS算法）
+  - `GET /graph/stats`：统计信息
+  - `GET /graph/related-documents`：相关文档推荐（一度+二度关系追踪）
+  - `POST /graph/node`：创建/更新节点
+  - `POST /graph/relation`：创建关系
+  - `DELETE /graph/node`：删除节点
+  - `DELETE /graph/relation`：删除关系
+  - `POST /graph/import`：批量导入CSV
+  - `POST /graph/sync-documents`：全量同步文档到图谱
+- **数据模型**（MySQL 存储，Neo4j 可选）：
+  - 实体类型（7种）：DOCUMENT、PERSON、DEPARTMENT、CONCEPT、MEDIA、CATEGORY、TAG
+  - 关系类型（10种）：AUTHORED、EDITED、VIEWED、DOWNLOADED、BELONGS_TO、REFERENCES、SIMILAR_TO、CONTAINS_MEDIA、MENTIONS、CLASSIFIED
+  - 数据库表：`ak_graph_node`、`ak_graph_relation`
+- **自动同步**：`DocumentGraphSyncListener` 监听 `DocumentChangeEvent`，文档创建/更新/删除时自动同步图谱
+- **智能化服务**（可选，需 Ollama 运行）：
+  - `GraphEntityExtractionService`：LLM 实体提取（PERSON/DEPARTMENT/CONCEPT）
+  - `GraphRelationDiscoveryService`：文档间关系自动发现（SIMILAR_TO、REFERENCES）
+- **依赖**：`aios-framework`, 可选依赖 Ollama
 
-#### 3.2.9 `ak-classify` —— 数据分类分级管理模块
+#### 3.2.9 `aios-module-document` 中的分类分级子模块
 
-- **核心 API**：
-  - `GET /classify/level/list`：查询分级标准列表
-  - `POST /classify/level/create`：创建分级标准
-  - `PUT /classify/level/update`：更新分级标准
-  - `DELETE /classify/level/delete`：删除分级标准
-  - `GET /classify/data-category/list`：查询合规数据分类列表
-  - `POST /classify/data-category/create`：创建数据分类
-  - `PUT /classify/data-category/update`：更新数据分类
-  - `DELETE /classify/data-category/delete`：删除数据分类
-  - `GET /classify/rule/list`：查询分类分级规则列表
-  - `POST /classify/rule/create`：创建分类分级规则
-  - `PUT /classify/rule/update`：更新分类分级规则
-  - `DELETE /classify/rule/delete`：删除分类分级规则
-  - `POST /classify/suggest`：AI 辅助分级建议（根据文档内容自动推荐密级）
-  - `POST /classify/document/apply`：对文档应用分级标注
-  - `POST /classify/document/batch-apply`：批量应用分级标注
-  - `GET /classify/audit/page`：分级审计日志分页查询
-  - `GET /classify/dashboard`：分级统计仪表盘（各等级文档数量分布）
+> 分类分级功能集成在 `aios-module-document` 模块中，而非独立模块。
+
+- **核心 API**：见 3.2.5 节 classify 相关 API
 - **内部组件**：
   - `ClassifyLevelService`：分级标准 CRUD + 保护措施管理
-  - `ClassifyRuleService`：分类规则 CRUD + 规则匹配引擎（关键词/正则/分类自动匹配/数据分类匹配）
+  - `ClassifyRuleService`：分类规则 CRUD + 规则匹配引擎（关键词/正则/扩展名/分类继承/数据分类 5种类型）
   - `ClassifyApplyService`：文档分级标注 + 密级校验 + 变更审批流
   - `DataCategoryService`：合规数据分类 CRUD（个人信息类、商业秘密类等，对齐 GB/T 43697）
   - `ClassifyAuditService`：分级操作审计记录（标注、变更、访问拒绝）
   - `SecretLevelInterceptor`：AOP 拦截器，自动过滤超出用户密级的数据
 - **数据库表**：`ak_classify_level`, `ak_classify_rule`, `ak_classify_record`, `ak_classify_audit`, `ak_data_category`
 - **安全机制**：
-  - 用户密级权限：`ak_user` 扩展 `max_secret_level` 字段
+  - 用户密级权限：扩展 `max_secret_level` 字段
   - 查询自动过滤：所有文档/搜索接口追加 `secret_level <= 用户max_secret_level`
   - 变更审批：3 级及以上文档的密级变更需审批
-- **依赖**：`ak-common`, `ak-domain`, `ak-infrastructure`
 
-#### 3.2.10 `ak-admin` —— 管理后台接口
-- **核心 API**（聚合视角）：
-  - 仪表盘统计：文档总数、问答次数、热门标签
-  - 用户管理：CRUD 角色分配
-  - 审计日志查询：`GET /admin/audit`
-  - 系统配置：模型参数、检索权重等
-- **实现方式**：通过 Feign 客户端调用各业务模块，无直接数据库操作
-- **依赖**：Feign 依赖 `ak-auth`, `ak-document`, `ak-search`, `ak-ai`, `ak-graph`
+#### 3.2.10 `aios-module-system` —— 系统管理模块
+- **核心功能**：用户管理、角色管理、菜单管理、部门管理、岗位管理、字典管理、租户管理
+- **数据库表**：`system_users`, `system_role`, `system_menu`, `system_dept`, `system_dict_type` 等
+- **依赖**：`aios-framework`
 
-#### 3.2.11 `ak-boot` —— 单体启动器
-- **作用**：仅用于快速部署阶段，同时引入所有业务模块，启动一个 Spring Boot 应用
-- **类**：`@SpringBootApplication(scanBasePackages = "com.ak")`
-- **配置**：`application.yml` 包含所有模块配置
-- **微服务拆分时移除**：直接丢弃此模块，各业务模块独立启动
+#### 3.2.11 `aios-server` —— 单体启动器
+- **作用**：单体模式下组合引入所有业务模块，启动一个 Spring Boot 应用
+- **类**：`AiosServerApplication`（`@SpringBootApplication`）
+- **配置**：`application-minimal.yml` 包含所有模块配置
+- **微服务拆分时**：直接拆分各业务模块为独立 Spring Boot 应用
 
-#### 3.2.12 `ak-gateway` （后期）
+#### 3.2.12 网关（后期）
 - **技术栈**：Spring Cloud Gateway + Nacos
 - **功能**：路由转发、统一认证（JWT 验证）、限流、熔断、日志记录
-- **路由规则**：`/auth/**` → `auth-service`，`/doc/**` → `document-service`，依此类推
 
 #### 3.2.13 `ak-frontend` —— 前端应用
 - **技术栈**：
@@ -1466,172 +1474,169 @@ export default defineConfig({
 - 按模块分组：`ak_user`、`ak_doc`、`ak_category`、`ak_audit_log`
 
 #### 4.1.2 核心表结构（精简）
+
+**文档管理相关表**（`aios-module-document`）：
 ```sql
 -- 文档主表
-CREATE TABLE `ak_doc` (
+CREATE TABLE `document` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `name` varchar(255) NOT NULL,
-  `type` varchar(50),
-  `size` bigint,
-  `minio_path` varchar(500),
-  `preview_path` varchar(500),
-  `version` varchar(20) DEFAULT '1.0',
-  `secret_level` tinyint DEFAULT 1,
+  `title` varchar(255) NOT NULL,
+  `file_path` varchar(500),
+  `file_type` varchar(50),
+  `file_size` bigint,
   `category_id` bigint,
-  `uploader_id` bigint,
-  `upload_time` datetime,
-  `md5` varchar(64),
-  `status` tinyint DEFAULT 1,
-  INDEX idx_category (`category_id`),
-  INDEX idx_uploader (`uploader_id`)
+  `secret_level` tinyint DEFAULT 2,
+  `data_category_id` bigint,
+  `summary` text,
+  `status` tinyint DEFAULT 0,
+  `view_count` int DEFAULT 0,
+  `download_count` int DEFAULT 0,
+  -- 标准审计字段：creator, create_time, updater, update_time, deleted, tenant_id
 );
 
--- 数据分级标准字典
+-- 文档分类
+CREATE TABLE `document_category` (
+  `id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `parent_id` bigint DEFAULT 0,
+  `name` varchar(100) NOT NULL,
+  `sort` int DEFAULT 0,
+  `description` varchar(500)
+  -- 标准审计字段
+);
+
+-- 文档标签
+CREATE TABLE `document_tag` (
+  `id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(50) NOT NULL,
+  `color` varchar(20),
+  `sort` int DEFAULT 0,
+  `status` tinyint DEFAULT 0
+  -- 标准审计字段
+);
+
+-- 文档-标签关联
+CREATE TABLE `document_tag_relation` (
+  `id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `document_id` bigint NOT NULL,
+  `tag_id` bigint NOT NULL
+);
+
+-- 分级标准
 CREATE TABLE `ak_classify_level` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `name` varchar(30) NOT NULL COMMENT '等级名称',
-  `code` varchar(20) NOT NULL UNIQUE COMMENT '等级编码',
-  `level` tinyint NOT NULL UNIQUE COMMENT '等级序号(1-5)',
-  `description` varchar(500) COMMENT '等级描述',
-  `protection_measures` json COMMENT '保护措施配置',
-  `color` varchar(20) COMMENT '展示颜色',
-  `icon` varchar(50) COMMENT '展示图标',
-  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0启用 1停用)',
-  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
-  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
-  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号'
+  `name` varchar(30) NOT NULL,
+  `code` varchar(20) NOT NULL UNIQUE,
+  `level` tinyint NOT NULL UNIQUE,
+  `protection_measures` json,
+  `color` varchar(20),
+  `status` tinyint DEFAULT 0
+  -- 标准审计字段
 );
 
 -- 分类分级规则
 CREATE TABLE `ak_classify_rule` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `name` varchar(100) NOT NULL COMMENT '规则名称',
-  `category_id` bigint COMMENT '关联分类ID',
-  `level_id` bigint NOT NULL COMMENT '建议分级等级',
-  `rule_type` varchar(20) NOT NULL COMMENT '规则类型(keyword/regex/extension/category)',
-  `rule_config` json NOT NULL COMMENT '规则配置',
-  `priority` int NOT NULL DEFAULT 0 COMMENT '优先级',
-  `description` varchar(500) COMMENT '规则说明',
-  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0启用 1停用)',
-  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
-  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
-  INDEX idx_category (`category_id`),
-  INDEX idx_level (`level_id`),
-  INDEX idx_type (`rule_type`)
+  `name` varchar(100) NOT NULL,
+  `category_id` bigint,
+  `data_category_id` bigint,
+  `level_id` bigint NOT NULL,
+  `rule_type` varchar(20) NOT NULL,
+  `rule_config` json NOT NULL,
+  `priority` int DEFAULT 0,
+  `status` tinyint DEFAULT 0
+  -- 标准审计字段
 );
 
 -- 分类分级记录
 CREATE TABLE `ak_classify_record` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `target_type` varchar(20) NOT NULL COMMENT '目标类型(document/knowledge_base)',
-  `target_id` bigint NOT NULL COMMENT '目标ID',
-  `level_id` bigint NOT NULL COMMENT '分级等级',
-  `category_id` bigint COMMENT '分类ID',
-  `classify_type` varchar(20) NOT NULL COMMENT '分级方式(manual/auto/suggest)',
-  `classifier_id` bigint NOT NULL COMMENT '分级操作人',
-  `classify_time` datetime NOT NULL COMMENT '分级时间',
-  `review_status` tinyint NOT NULL DEFAULT 0 COMMENT '审核状态(0待审核 1已通过 2已驳回)',
-  `reviewer_id` bigint COMMENT '审核人',
-  `review_time` datetime COMMENT '审核时间',
-  `review_remark` varchar(500) COMMENT '审核备注',
-  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
-  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
-  INDEX idx_target (`target_type`, `target_id`),
-  INDEX idx_classifier (`classifier_id`),
-  INDEX idx_review_status (`review_status`)
+  `target_type` varchar(20) NOT NULL,
+  `target_id` bigint NOT NULL,
+  `level_id` bigint NOT NULL,
+  `classify_type` varchar(20) NOT NULL,
+  `classifier_id` bigint NOT NULL,
+  `review_status` tinyint DEFAULT 0
+  -- 标准审计字段
 );
 
 -- 分类分级审计日志
 CREATE TABLE `ak_classify_audit` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `user_id` bigint NOT NULL COMMENT '操作用户',
-  `operation` varchar(50) NOT NULL COMMENT '操作类型(classify/reclassify/review/access_deny)',
-  `target_type` varchar(20) COMMENT '目标类型',
-  `target_id` bigint COMMENT '目标ID',
-  `old_level_id` bigint COMMENT '原分级',
-  `new_level_id` bigint COMMENT '新分级',
-  `ip` varchar(45) COMMENT '操作IP',
-  `detail` text COMMENT '操作详情(JSON)',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
-  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
-  INDEX idx_user_time (`user_id`, `create_time`),
-  INDEX idx_operation (`operation`)
+  `user_id` bigint NOT NULL,
+  `operation` varchar(50) NOT NULL,
+  `old_level_id` bigint,
+  `new_level_id` bigint,
+  `detail` text
+  -- 标准审计字段
 );
 
 -- 数据分类（合规维度 - GB/T 43697-2024）
--- 区别于 document_category（内容组织分类），本表用于合规意义上的数据分类
 CREATE TABLE `ak_data_category` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `name` varchar(100) NOT NULL COMMENT '分类名称（如：个人信息类、商业秘密类）',
-  `code` varchar(50) NOT NULL UNIQUE COMMENT '分类编码（如：PERSONAL_INFO）',
-  `parent_id` bigint NOT NULL DEFAULT 0 COMMENT '父分类ID',
-  `description` varchar(500) COMMENT '分类描述',
-  `default_secret_level` tinyint COMMENT '默认建议密级等级',
-  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
-  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态（0启用 1停用）',
-  `creator` varchar(64) DEFAULT '',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updater` varchar(64) DEFAULT '',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `deleted` bit(1) NOT NULL DEFAULT b'0',
-  `tenant_id` bigint NOT NULL DEFAULT 0
+  `name` varchar(100) NOT NULL,
+  `code` varchar(50) NOT NULL UNIQUE,
+  `default_secret_level` tinyint,
+  `description` varchar(500),
+  `compliance_tip` varchar(500),
+  `status` tinyint DEFAULT 0
+  -- 标准审计字段
 );
+```
 
--- 文档内容（用于搜索）
-CREATE TABLE `ak_doc_content` (
-  `doc_id` bigint PRIMARY KEY,
-  `plain_text` longtext,
-  FULLTEXT INDEX ft_plain_text (`plain_text`)
-);
-
--- 分类树
-CREATE TABLE `ak_category` (
-  `id` bigint PRIMARY KEY,
-  `parent_id` bigint,
-  `name` varchar(100),
-  `level` int,
-  `path` varchar(500)
-);
-
--- 标签
-CREATE TABLE `ak_tag` (
-  `id` bigint PRIMARY KEY,
-  `name` varchar(50) UNIQUE
-);
-
--- 用户（与权限模块共用）
-CREATE TABLE `ak_user` (
+**搜索相关表**（`aios-module-search`）：
+```sql
+-- 搜索历史
+CREATE TABLE `ak_search_history` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `username` varchar(50) UNIQUE,
-  `password` varchar(100),
-  `dept_id` bigint,
-  `max_secret_level` tinyint DEFAULT 1,
-  `enabled` tinyint DEFAULT 1
+  `user_id` bigint NOT NULL,
+  `keyword` varchar(500) NOT NULL,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+**知识图谱相关表**（`aios-module-knowledge-graph`）：
+```sql
+-- 图谱节点
+CREATE TABLE `ak_graph_node` (
+  `id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `entity_type` varchar(50) NOT NULL,
+  `entity_id` bigint,
+  `properties` json,
+  `description` text
+  -- 标准审计字段
 );
 
--- 审计日志
-CREATE TABLE `ak_audit_log` (
+-- 图谱关系
+CREATE TABLE `ak_graph_relation` (
   `id` bigint PRIMARY KEY AUTO_INCREMENT,
-  `user_id` bigint,
-  `operation` varchar(50),
-  `target_id` varchar(100),
-  `ip` varchar(45),
-  `create_time` datetime,
-  `result` varchar(20),
-  INDEX idx_user_time (`user_id`, `create_time`)
+  `source_id` bigint NOT NULL,
+  `target_id` bigint NOT NULL,
+  `relation_type` varchar(50) NOT NULL,
+  `weight` double DEFAULT 1.0,
+  `properties` json
+  -- 标准审计字段
 );
+```
+
+**AI 相关表**（`aios-module-ai`）：
+```sql
+-- AI API 密钥
+CREATE TABLE `ai_api_key` (...);
+-- AI 模型配置
+CREATE TABLE `ai_model` (...);
+-- AI 对话角色
+CREATE TABLE `ai_chat_role` (...);
+-- AI 对话会话
+CREATE TABLE `ai_chat_conversation` (...);
+-- AI 对话消息
+CREATE TABLE `ai_chat_message` (...);
+-- AI 知识库
+CREATE TABLE `ai_knowledge` (...);
+-- AI 知识库文档
+CREATE TABLE `ai_knowledge_document` (...);
+-- AI 知识库分段
+CREATE TABLE `ai_knowledge_segment` (...);
 ```
 
 #### 4.1.3 分库分表策略（后期）
@@ -1659,16 +1664,21 @@ CREATE TABLE `ak_audit_log` (
 }
 ```
 
-### 4.3 Neo4j 图谱模型
-```cypher
-// 节点标签
-CREATE CONSTRAINT ON (d:Document) ASSERT d.docId IS UNIQUE;
-CREATE CONSTRAINT ON (p:Product) ASSERT p.productId IS UNIQUE;
-// 关系
-(d:Document)-[:REFERENCES]->(p:Product)
-(c:Customer)-[:HAS_ISSUE]->(i:Issue)
-(i:Issue)-[:RESOLVED_BY]->(s:Solution)
-```
+### 4.3 图谱模型（MySQL 存储，Neo4j 可选）
+
+> **当前方案**：图谱数据存储在 MySQL 的 `ak_graph_node` 和 `ak_graph_relation` 表中。
+> Neo4j 作为可选组件，配置 `neo4j.enabled=true` 后可启用高级图查询功能。
+
+**实体类型（7 种）**：
+- `DOCUMENT`（文档）、`PERSON`（人员）、`DEPARTMENT`（部门）、`CONCEPT`（概念）、`MEDIA`（素材）、`CATEGORY`（分类）、`TAG`（标签）
+
+**关系类型（10 种）**：
+- `AUTHORED`（创作）、`EDITED`（编辑）、`VIEWED`（浏览）、`DOWNLOADED`（下载）、`BELONGS_TO`（属于）、`REFERENCES`（引用）、`SIMILAR_TO`（相似）、`CONTAINS_MEDIA`（包含素材）、`MENTIONS`（提及）、`CLASSIFIED`（归类）
+
+**自动同步机制**：
+- 文档创建 → 自动创建 DOCUMENT 节点 + CLASSIFIED 关系（→CATEGORY, →TAG）
+- 文档更新 → 更新节点属性和关系
+- 文档删除 → 级联删除节点和关系
 
 ---
 
@@ -1881,16 +1891,16 @@ service service  service service service
 
 ## 9. 模块独立拆分检查表（微服务就绪）
 
-| 条件 | ak-auth | ak-doc | ak-search | ak-ai | ak-graph | ak-classify |
-|------|---------|--------|-----------|-------|----------|-------------|
-| 独立数据库表 | ✅ | ✅ | 依赖 ES，无 MySQL 表 | 有自己的切片表 | 依赖 Neo4j | ✅ 4 张表 |
+| 条件 | aios-system | aios-infra | aios-document | aios-search | aios-ai | aios-graph |
+|------|-------------|------------|---------------|-------------|---------|------------|
+| 独立数据库表 | ✅ | ✅ | ✅ document + classify 共 10+ 表 | ✅ search_history | ✅ 9 张表 | ✅ 2 张表 |
 | 无直接数据库跨库查询 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 对外暴露 REST API | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 独立性事件监听 | 无 | 发送 DocUploadEvent | 无 | 监听 DocUploadEvent | 监听 DocUploadEvent | 无 |
+| 事件驱动解耦 | 无 | 无 | 发布 DocumentChangeEvent | 监听 | 监听 | 监听 |
 | 可独立启动 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 配置外部化 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-> **说明**：`ak-ai` 和 `ak-graph` 依赖 `ak-document` 的事件，可通过消息队列（RabbitMQ）完全解耦，实现独立部署。`ak-classify` 可通过 Feign 调用 `ak-document` 获取文档信息。
+> **说明**：当前为单体模式（`aios-server` 组合所有模块），所有模块通过 `DocumentChangeEvent` Spring ApplicationEvent 解耦。微服务拆分时，事件机制可替换为消息队列（RabbitMQ/Kafka）。
 
 ---
 
@@ -1958,76 +1968,95 @@ Phase 5 (可选) - 微服务化
 
 | 模块 | 依赖模块 |
 |------|----------|
-| ak-boot | 所有业务模块 |
-| ak-admin | ak-auth, ak-doc, ak-search, ak-ai, ak-graph, ak-classify |
-| ak-search | ak-common, ak-domain, ak-infrastructure, ak-ai (Feign，智能搜索时调用向量检索) |
-| ak-ai | ak-common, ak-domain, ak-infrastructure, ak-search (Feign，RAG 时补充检索) |
-| ak-document | ak-common, ak-domain, ak-infrastructure, ak-ai (Feign，文档发布时触发向量化) |
-| ak-graph | ak-common, ak-domain, ak-infrastructure, ak-ai (Feign 可选) |
-| 其他模块 | 仅 ak-common, ak-domain, ak-infrastructure |
+| `aios-server` | 所有业务模块 |
+| `aios-module-document` | `aios-framework`（含分类分级子模块） |
+| `aios-module-search` | `aios-framework`，事件依赖 `aios-module-document` |
+| `aios-module-ai` | `aios-framework`，Spring AI 1.1.2，事件依赖 `aios-module-document` |
+| `aios-module-knowledge-graph` | `aios-framework`，事件依赖 `aios-module-document` |
+| `aios-module-system` | `aios-framework` |
+| `aios-module-infra` | `aios-framework` |
 
 ### 10.2 关键配置示例
 
 ```yaml
-# application.yml (单体模式)
+# application-minimal.yml (单体模式)
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/ak_db
+    url: jdbc:mysql://localhost:3306/ry_vue
   redis:
     host: localhost
+  elasticsearch:
+    uris: http://localhost:9200
+  ai:
+    vectorstore:
+      type: redis  # 向量存储：redis / simple
+  ollama:
+    base-url: http://127.0.0.1:11434
+
+# MinIO 对象存储
 minio:
   endpoint: http://localhost:9000
   access-key: minioadmin
   secret-key: minioadmin
-ollama:
-  url: http://localhost:11434
-  model: qwen2:7b
-search:
-  engine: mysql   # 可选 mysql / elasticsearch
+
+# AI 向量化配置
+aios:
+  ai:
+    vectorization:
+      enabled: false  # 向量化临时禁用（内存不足）
+  graph:
+    entity-extraction:
+      enabled: false  # 实体提取需 Ollama 运行
+    relation-discovery:
+      enabled: false  # 关系发现需 Ollama 运行
+
+# Neo4j 图数据库（可选）
+neo4j:
+  enabled: false  # 默认禁用，使用 MySQL 存储图谱
+
+# ES 搜索
 elasticsearch:
-  hosts: http://localhost:9200
-graph:
-  enabled: false   # Phase 4 开启
+  enabled: true
 ```
 
 ### 10.3 代码组织示例（Maven 多模块）
 
 ```xml
 <!-- 父 pom -->
-<groupId>com.ak</groupId>
-<artifactId>ak-parent</artifactId>
-<version>1.0.0</version>
+<groupId>cn.iocoder.aios</groupId>
+<artifactId>aios</artifactId>
+<version>${revision}</version>
 <packaging>pom</packaging>
 
 <modules>
-    <module>ak-common</module>
-    <module>ak-domain</module>
-    <module>ak-infrastructure</module>
-    <module>ak-auth</module>
-    <module>ak-document</module>
-    <module>ak-search</module>
-    <module>ak-ai</module>
-    <module>ak-knowledge-graph</module>
-    <module>ak-classify</module>
-    <module>ak-admin</module>
-    <module>ak-boot</module>
+    <module>aios-dependencies</module>
+    <module>aios-framework</module>
+    <module>aios-module-system</module>
+    <module>aios-module-infra</module>
+    <module>aios-module-document</module>
+    <module>aios-module-search</module>
+    <module>aios-module-ai</module>
+    <module>aios-module-knowledge-graph</module>
+    <module>aios-server</module>
 </modules>
 ```
 
 ---
 
-**文档状态**：设计完成，待实施
+**文档状态**：实施完成，持续更新
 **审核**：架构组
 **文档类型**：设计指导文档
 
 **文档维护说明**：
-1. 本文档为项目开始时的设计指导文档，定义系统架构和技术方案
+1. 本文档为项目的设计指导文档，定义系统架构和技术方案
 2. 实施过程中如需调整设计，请先更新本文档，再进行代码实现
 3. 新增功能或调整技术方案时，请及时更新相关章节
 4. 定期回顾和更新设计决策，确保文档与实际实施一致
 5. 技术方案变更需经过架构组审核
 
 **修订历史**：
+- v4.0 (2026-05-05)：全面更新至实际实现状态 — 模块名改为 aios-* 前缀，更新所有 API 端点、数据库表、图谱模型（MySQL存储+Neo4j可选）、前端架构
+- v3.0 (2026-05-04)：添加知识图谱模块设计、智能搜索统一入口、文档向量化设计
 - v2.1 (2026-05-02)：JDK 升级至 OpenJDK 17，启用 AI 模块（aios-module-ai）
 - v2.0 (2026-04-28)：前端技术栈调整为 Vue 3 + TypeScript，文档角度调整为设计指导文档
 - v1.0 (2026-04-24)：初始版本，基于 OpenJDK 8 设计，支持微服务拆分

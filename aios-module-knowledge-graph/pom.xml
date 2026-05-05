@@ -52,10 +52,11 @@
             <artifactId>aios-spring-boot-starter-redis</artifactId>
         </dependency>
 
-        <!-- Neo4j 相关 -->
+        <!-- Neo4j 相关（可选，启用时需取消排除 Neo4j AutoConfiguration） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-neo4j</artifactId>
+            <optional>true</optional>
         </dependency>
 
         <!-- Test 测试相关 -->

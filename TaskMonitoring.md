@@ -3,7 +3,7 @@
 **项目名称**: 企业级 AI 知识库管理平台
 **开发类型**: 二次开发（基于若依框架重构）
 **创建日期**: 2026-04-28
-**文档版本**: v6.0（前后端（分离架构）一体化开发 + 自动化测试）
+**文档版本**: v7.0（前后端（分离架构）一体化开发 + 自动化测试）
 **文档类型**: 任务执行计划（按功能模块开发 + Playwright测试验证）
 
 ---
@@ -46,21 +46,30 @@
 - ✅ 更新所有文档
 - ✅ 配置默认租户为"芋道源码"
 - ✅ 验证前后端服务正常运行
+- ✅ Spring Boot 3.4.7 + JDK 17 升级完成
+- ✅ AI 模块启用（aios-module-ai）
+- ✅ 文档管理完整功能（CRUD + 分类 + 标签 + 密级 + 数据分类分级 + AI标签推荐 + 批量操作 + 相关文档）
+- ✅ 智能搜索统一入口（ES关键词 + 向量语义 + AI回答 + 知识图谱视图 + 对话视图）
+- ✅ 知识图谱完整功能（可视化 + 节点/关系CRUD + 自动同步 + 实体提取 + 关系发现 + 相关文档推荐）
+- ✅ AI 对话功能（Ollama + 多模型支持 + RAG自动检索）
+- ✅ Playwright 自动化测试（21项回归 + 各模块专项测试，全部通过）
 
 ### 1.2 当前运行状态
-- **后端服务**: http://localhost:48080（正常运行）
+- **后端服务**: http://localhost:48080（正常运行，23个模块全部编译通过）
 - **前端服务**: http://localhost:84（正常运行）
 - **Swagger文档**: http://localhost:48080/doc.html
 - **MinIO控制台**: http://localhost:9000
-- **数据库**: ry_vue（56个核心表）
+- **数据库**: ry_vue（60+ 核心表）
 - **Elasticsearch**: ⚠️ 已临时停止（`aknowledge-es`），释放内存。需要时执行 `docker start aknowledge-es`
 - **向量化功能**: ⚠️ 已临时禁用（`aios.ai.vectorization.enabled=false`），待内存充裕后开启
+- **知识图谱**: ✅ MySQL 存储模式（Neo4j 可选），已同步 90+ 节点、34+ 关系
+- **Ollama**: ✅ 已安装，llama3.2:1b 模型可用
 - **默认租户**: 芋道源码（ID: 1）
 - **默认账号**: admin / admin123
 
 ### 1.3 Playwright 自动化测试规范
 
-每个功能模块开发完成后，**必须**使用 Playwright 进行自动化验证。测试步骤统一如下：
+每个功能模块开发完成后，**必须**使用 Playwright 进行有头自动化验证。测试步骤统一如下：
 
 **测试环境要求**：
 - 后端服务运行在 `http://localhost:48080`
@@ -123,10 +132,13 @@ test('功能描述', async ({ page }) => {
 - API 调用正常（200 响应）
 
 ### 1.3 空白模块（待开发）
-- ❌ `aios-module-ai` - AI模块（只有目录结构）
-- ❌ `aios-module-document` - 文档管理模块（只有目录结构）
-- ❌ `aios-module-search` - 搜索模块（只有目录结构）
-- ❌ `aios-module-knowledge-graph` - 知识图谱模块（只有目录结构）
+
+> **注意**：以下模块在初始阶段为空白目录结构，现已全部实现完成。详见各功能模块章节。
+
+- ✅ `aios-module-ai` - AI模块 — **已完成**（AI对话/绘图/音乐/写作/多模型支持/RAG问答）
+- ✅ `aios-module-document` - 文档管理模块 — **已完成**（文档CRUD/分类标签/密级管理/数据分类分级/AI标签推荐）
+- ✅ `aios-module-search` - 搜索模块 — **已完成**（ES全文检索/向量语义检索/智能搜索统一入口）
+- ✅ `aios-module-knowledge-graph` - 知识图谱模块 — **已完成**（图谱可视化/节点关系CRUD/自动同步/实体提取/相关文档推荐）
 
 ---
 
@@ -1781,175 +1793,228 @@ curl -H "Authorization: Bearer <token>" "http://localhost:48080/admin-api/ai/kno
 
 ---
 
-### 功能模块7：知识图谱可视化功能
+### 功能模块7：知识图谱可视化功能 ✅
 
-#### 9.1 后端开发
+> **设计变更说明**（2026-05-04）：
+> 知识图谱嵌入智能搜索页（`/document/search`）作为「图谱」视图Tab，与列表视图并列切换。
+> 遵循用户手册「统一知识入口」设计理念，用户无需在独立页面间跳转。
+> 后端使用 MySQL 存储，Neo4j 可选（高级图查询场景）。
+>
+> **自动构建说明**（2026-05-05）：
+> 文档上传/更新/删除时自动同步图谱节点和关系（DOCUMENT→CATEGORY, DOCUMENT→TAG，确定性关系）。
+> 通过 `DocumentGraphSyncListener` 监听 `DocumentChangeEvent` 实现。
+> 已同步 55 个文档，图谱现有 80 个节点（56 文档 + 5 分类 + 13 标签）、28 条关系。
 
-**任务9.1.1：配置Neo4j**
-- [ ] 配置Neo4j连接参数
-- [ ] 创建 `Neo4jConfig.java`
-- [ ] 测试Neo4j连接
+#### 7.1 后端开发（已完成 ✅）
 
-**验证点**:
+**任务7.1.1：数据库与实体**
+- [x] 创建 `ak_graph_node` 表（实体表）
+- [x] 创建 `ak_graph_relation` 表（关系表）
+- [x] 创建SQL脚本 `sql/graph_tables.sql`
+- [x] 创建 `GraphNodeDO.java`（MySQL实体）
+- [x] 创建 `GraphRelationDO.java`（MySQL关系）
+- [x] 创建 `GraphEntityType.java`（7种实体类型枚举）
+- [x] 创建 `GraphRelationType.java`（10种关系类型枚举）
+
+**任务7.1.2：Service层**
+- [x] 创建 `GraphService.java` 接口
+- [x] 创建 `GraphServiceImpl.java` 实现（MySQL-based）
+- [x] 实现可视化数据查询（含关键词搜索、类型过滤）
+- [x] 实现节点搜索、详情查询
+- [x] 实现最短路径查询（BFS算法）
+- [x] 实现节点/关系 CRUD
+- [x] 实现CSV批量导入
+
+**任务7.1.3：Controller层**
+- [x] 创建 `GraphController.java`
+- [x] `GET /graph/visualization` — 获取可视化数据（支持关键词+类型过滤）
+- [x] `POST /graph/search` — 搜索节点
+- [x] `GET /graph/node/{id}` — 查询节点详情及邻居
+- [x] `POST /graph/path` — 查询最短路径
+- [x] `GET /graph/stats` — 获取统计信息
+- [x] `POST /graph/node` — 创建/更新节点
+- [x] `POST /graph/relation` — 创建关系
+- [x] `DELETE /graph/node` — 删除节点
+- [x] `POST /graph/import` — 批量导入CSV
+
+**任务7.1.4：Neo4j配置（可选，已预留）**
+- [x] 创建 `Neo4jConfig.java`（默认禁用）
+- [x] 创建 `Neo4jProperties.java`
+- [x] 创建 `docker-compose-neo4j.yml`
+- [ ] 待内存充裕后启用Neo4j高级图查询
+
+**验证点**: Swagger文档检查 /admin-api/graph 接口
+
+#### 7.2 前端开发 — 嵌入智能搜索页
+
+> 核心变更：在 `Search.vue` 中添加 `[列表] [图谱]` Tab 切换，图谱视图使用 ECharts 力导向图。
+
+**任务7.2.1：创建图谱API服务**
+- [x] 创建 `src/api/knowledge-graph/graph.ts`
+- [x] 定义 `getVisualizationData` API
+- [x] 定义 `searchNodes` API
+- [x] 定义 `getNodeDetail` API
+- [x] 定义 `getShortestPath` API
+- [x] 定义 `getStats` API
+- [x] 定义 TypeScript 类型（GraphNodeVO, GraphEdgeVO, GraphVisualizationVO）
+
+**任务7.2.2：创建图谱视图组件**
+- [x] 创建 `src/views/document/components/GraphView.vue`
+- [x] ECharts 力导向图可视化（节点按类型着色，边按权重粗细）
+- [x] 统计栏（各类型节点数量）
+- [x] 类型筛选（复选框过滤实体类型）
+- [x] 路径查询（选择两个节点 → 查询最短路径 → 高亮）
+- [x] 节点详情抽屉（el-drawer，显示节点信息 + 邻居关系）
+- [x] 节点拖拽/缩放/平移（ECharts 内置交互）
+
+**验证点**: 切换到图谱视图，确认 ECharts 渲染
+
+**任务7.2.3：改造 Search.vue 添加 Tab 切换**
+- [x] 添加 `[📋列表] [🗺图谱]` Tab 栏
+- [x] 列表视图保持现有功能不变
+- [x] 图谱视图集成 GraphView 组件
+- [x] 搜索关键词同步传递给图谱视图
+
+**验证点**: 访问 http://localhost:84/#/document/search，Tab 切换正常
+
+#### 7.3 Playwright自动化测试 ✅ **已完成并增强**（2026-05-05）
+
+**任务7.3.1：创建测试脚本**
+- [x] 创建 `tests/knowledge-graph.spec.ts`（6阶段完整流程测试）
+- [x] 创建 `tests/kg-quick.spec.ts`（单测试快速版）
+
+**测试覆盖范围**（6阶段完整流程）：
+
+| 阶段 | 测试内容 | 耗时 |
+|------|---------|------|
+| 阶段1 | 后端API验证：统计+可视化+搜索+CRUD | 87ms |
+| 阶段2 | 图谱创建流程：3节点+2关系→搜索验证→路径查询→清理 | 65ms |
+| 阶段3 | 前端图谱：菜单导航→搜索→图谱视图→Canvas渲染+统计栏 | 32.6s |
+| 阶段4 | 图谱交互：类型筛选+路径查询+节点详情抽屉 | 58.3s |
+| 阶段5 | 端到端：API创建图谱→前端验证→交互→清理 | 40.3s |
+| 阶段6 | 独立知识图谱页面渲染 | 18.0s |
+
+**实际测试结果**（2026-05-05）：6 passed (2.5m)
+
+**关键验证点**：
+- ✅ 图谱数据渲染正常（Canvas 974x518，93节点36关系）
+- ✅ 统计栏显示 7 种实体类型分布
+- ✅ 类型筛选标签可点击（dimmed 状态切换正常）
+- ✅ 路径查询：选择节点→查询最短路径→高亮→清除高亮
+- ✅ 节点点击→详情抽屉打开
+- ✅ 图谱创建流程：创建→搜索→详情→路径→删除 完整闭环
+- ✅ 端到端：API创建数据→前端验证→交互→清理
+- ✅ 无 JavaScript 错误
+
+**Playwright 验证命令**：
 ```bash
-# 测试Neo4j连接
-curl http://localhost:7474
-```
-
-**任务9.1.2：创建数据库表**
-- [ ] 创建 `graph_entity` 表（实体表）
-- [ ] 创建 `graph_relation` 表（关系表）
-- [ ] 创建SQL脚本 `sql/graph_tables.sql`
-- [ ] 执行SQL创建表
-
-**验证点**:
-```sql
-USE ry_vue;
-SHOW TABLES LIKE 'graph%';
-```
-
-**任务9.1.3：创建数据对象**
-- [ ] 创建 `GraphEntityDO.java`
-- [ ] 创建 `GraphRelationDO.java`
-- [ ] 创建 `GraphNode.java`（Neo4j节点）
-- [ ] 创建 `GraphRelationship.java`（Neo4j关系）
-
-**任务9.1.4：创建Service层**
-- [ ] 创建 `KnowledgeGraphService.java`
-- [ ] 创建 `KnowledgeGraphServiceImpl.java`
-- [ ] 实现实体提取方法
-- [ ] 实现关系提取方法
-- [ ] 实现图谱构建方法
-- [ ] 实现图谱查询方法
-- [ ] 实现节点查询方法
-- [ ] 实现关系查询方法
-- [ ] 实现路径查询方法
-
-**验证点**: 编译检查
-
-**任务9.1.5：创建Controller层**
-- [ ] 创建 `KnowledgeGraphController.java`
-- [ ] 实现 `GET /admin-api/graph/query` 接口（查询图谱）
-- [ ] 实现 `GET /admin-api/graph/nodes` 接口（查询节点）
-- [ ] 实现 `GET /admin-api/graph/relations` 接口（查询关系）
-- [ ] 实现 `GET /admin-api/graph/path` 接口（查询路径）
-- [ ] 实现 `GET /admin-api/graph/visual-data` 接口（获取可视化数据）
-
-**验证点**: 检查Swagger文档
-
-#### 9.2 前端开发
-
-**任务9.2.1：创建API接口**
-- [ ] 创建 `src/api/knowledge-graph/graph.ts`
-- [ ] 定义 `queryGraph` API
-- [ ] 定义 `getNodes` API
-- [ ] 定义 `getRelations` API
-- [ ] 定义 `getPath` API
-- [ ] 定义 `getVisualData` API
-
-**任务9.2.2：创建知识图谱页面**
-- [ ] 创建 `src/views/knowledge-graph/Index.vue`
-- [ ] 集成ECharts图形库
-- [ ] 实现图谱可视化组件
-- [ ] 实现节点展示
-- [ ] 实现关系展示
-- [ ] 实现图谱缩放和平移
-- [ ] 实现节点点击交互
-- [ ] 实现节点拖拽功能
-
-**验证点**: 访问页面 http://localhost:84/#/knowledge-graph
-
-**任务9.2.3：创建图谱查询页面**
-- [ ] 创建 `src/views/knowledge-graph/Query.vue`
-- [ ] 实现节点搜索功能
-- [ ] 实现关系搜索功能
-- [ ] 实现路径查询功能
-- [ ] 实现查询结果展示
-
-**验证点**: 访问图谱查询页面
-
-#### 9.3 Playwright自动化测试
-
-**任务9.3.1：创建测试脚本**
-- [ ] 创建 `tests/knowledge-graph.spec.ts`
-- [ ] 编写知识图谱页面渲染测试用例（无JS错误）
-- [ ] 编写图谱展示测试用例
-- [ ] 编写节点查询测试用例
-- [ ] 编写路径查询测试用例
-- [ ] 编写图谱交互测试用例
-
-**任务9.3.2：执行自动化测试**
-```bash
+# 完整6阶段测试
 npx playwright test tests/knowledge-graph.spec.ts --config=playwright-simple.config.ts
+
+# 快速单测试版
+npx playwright test tests/kg-quick.spec.ts --config=playwright-simple.config.ts
 ```
 
-**Playwright 验证命令**（开发完成后逐步执行）：
-```bash
-# 验证后端接口：图谱可视化数据
-curl -H "Authorization: Bearer <token>" http://localhost:48080/admin-api/graph/visual-data
+#### 7.3.5 文档自动同步图谱 ✅ **已完成**（2026-05-05）
 
-# 验证页面渲染：知识图谱页面
-npx playwright test tests/knowledge-graph.spec.ts --config=playwright-simple.config.ts -g "知识图谱"
+- [x] `DocumentGraphSyncListener` 监听器（CREATE/UPDATE/DELETE 自动同步）
+- [x] 确定性关系：DOCUMENT→CATEGORY(CLASSIFIED)、DOCUMENT→TAG(CLASSIFIED)
+- [x] `GraphAdminController` 暴露 `POST /graph/sync-documents` API
+- [x] 同步完成：90 个节点、34 条关系
 
-# 验证页面渲染：无 JS 错误
-npx playwright test tests/knowledge-graph.spec.ts --config=playwright-simple.config.ts -g "无 JavaScript"
-```
+#### 7.5 知识图谱优化计划 ✅ **已完成**（2026-05-05）
 
-**预期测试结果**:
-- ✅ 知识图谱页面正常渲染，无 JS 错误
-- ✅ 成功展示图谱
-- ✅ 成功查询节点
-- ✅ 成功查询关系
-- ✅ 成功查询路径
-- ✅ 图谱交互正常
+**任务7.5.1：图谱集成测试** ✅
+- [x] 创建 `tests/integration-graph.spec.ts` 集成测试（3个测试用例）
+- [x] 测试图谱节点CRUD+关系CRUD完整流程
+- [x] 测试图谱统计+可视化+现有文档节点验证
+- [x] 测试独立图谱管理页面渲染+Tab切换
+- [x] 测试全部通过（3 passed, 17.6s）
 
-#### 9.4 用户手动验证步骤
+**任务7.5.2：独立知识图谱管理页面** ✅
+- [x] 重写 `knowledge-graph/Index.vue`（四Tab布局：图谱可视化、节点管理、关系管理、批量导入）
+- [x] 图谱可视化Tab：直接嵌入 `GraphView.vue` 组件（全局图谱）
+- [x] 节点管理Tab：搜索+按类型筛选+创建/编辑/删除弹窗+全量同步文档按钮
+- [x] 关系管理Tab：按类型筛选+创建关系弹窗（搜索选择节点）+删除关系
+- [x] 批量导入Tab：CSV格式说明+拖拽上传+导入结果展示
+- [x] 后端新增 `DELETE /graph/relation` 端点
+- [x] 前端API补充：`deleteRelation`、`importRelations`、`syncAllDocuments`
 
-**步骤1：图谱展示验证**
-- 导航到知识图谱页面
-- 验证图谱正确加载
-- 验证节点正确显示
-- 验证关系正确显示
-- 验证图谱布局合理
+**任务7.5.3：图谱数据丰富化** ✅
+- [x] `GraphEntityExtractionService` — LLM 实体提取服务（PERSON/DEPARTMENT/CONCEPT）
+- [x] `GraphRelationDiscoveryService` — 文档间关系自动发现（SIMILAR_TO 基于共享标签、REFERENCES 基于内容引用）
+- [x] SIMILAR_TO 权重计算：共享标签数 × 0.2 + 同分类加分 0.3（上限1.0）
+- [x] 扩展 `DocumentGraphSyncListener`：同步后自动调用实体提取和关系发现
+- [x] 配置开关：`aios.graph.entity-extraction.enabled` / `aios.graph.relation-discovery.enabled`（默认关闭，需 Ollama 运行）
+
+#### 7.6 知识图谱智能化改造 ✅ **已完成**（2026-05-05）
+
+> **改造动机**：用户反馈"没有体会到知识图谱在本系统有什么意义"。
+> 原因：图谱只是独立可视化页面，没有嵌入到用户工作流中。
+> 改造目标：让图谱数据驱动智能行为（相关文档推荐），而非仅展示。
+
+**任务7.6.1：修复图谱可视化渲染** ✅
+- [x] 根因：ECharts 未注册 `GraphChart` 模块，`type: 'graph'` 系列无法渲染
+- [x] 修改 `echarts/index.ts`：添加 `GraphChart` 导入和注册
+
+**任务7.6.2：相关文档推荐 API** ✅
+- [x] 新建 `RelatedDocumentVO`（docId、title、relevanceScore、relationType、relationLabel）
+- [x] `GraphRelationMapper` 新增 `selectByNodeIds` 批量查询方法
+- [x] `GraphNodeMapper` 新增 `selectByEntityTypeAndEntityIds` 方法
+- [x] `GraphService` 新增 `getRelatedDocuments(Long docId, Integer limit)` 接口
+- [x] `GraphServiceImpl` 实现：一度关系（SIMILAR_TO/REFERENCES）+ 二度追踪（共享TAG/CONCEPT/CATEGORY）
+- [x] `GraphController` 新增 `GET /graph/related-documents` 端点
+
+**任务7.6.3：文档详情"相关文档"Tab** ✅
+- [x] 前端 API 层：`graph.ts` 添加 `RelatedDocumentVO` 类型和 `getRelatedDocuments` 函数
+- [x] `List.vue` 文档详情弹窗添加第三个 Tab「相关文档」
+- [x] 显示：文档标题、关联类型标签、相关度进度条、分类、描述、查看按钮
+- [x] 懒加载：切换到"相关文档"Tab 时才请求数据
+- [x] 点击"查看"可跳转查看相关文档详情
+
+**任务7.6.4：修复 Spring Bean 注入问题** ✅
+- [x] `DocumentGraphSyncListener` 中 `@Resource(name=...)` 改为 `@Autowired(required=false)`
+- [x] 解决可选服务（实体提取/关系发现）未启用时启动失败的问题
+
+**API 验证结果**：
+- `GET /graph/related-documents?docId=1` → 返回相关文档（SIMILAR_TO + 共享标签）
+- `GET /graph/related-documents?docId=5` → 空列表（无图谱连接，正常）
+
+**待改进**（阶段4，优先级低）：
+- [ ] 搜索排序增强：用图谱连接度微调搜索结果排序（`finalScore = searchScore * 0.85 + graphScore * 0.15`）
+- [ ] 数据丰富化：启用 `entity-extraction` 和 `relation-discovery` 自动发现更多关系
+
+#### 7.4 用户手动验证步骤
+
+**步骤1：进入图谱视图**
+- 导航到「智能搜索」页面
+- 点击「图谱」Tab 切换到图谱视图
+- 验证图谱正确加载，力导向布局显示
 
 **步骤2：图谱交互验证**
-- 点击一个节点
-- 验证节点高亮显示
-- 验证节点信息展示
-- 拖拽节点到新位置
-- 验证拖拽功能正常
+- 点击一个节点 → 弹出详情抽屉
+- 验证节点信息展示正确
+- 拖拽节点到新位置 → 验证布局自适应
+- 滚轮缩放 → 验证缩放正常
 
-**步骤3：图谱缩放和平移验证**
-- 滚动鼠标滚轮缩放图谱
-- 验证图谱缩放正常
-- 拖拽图谱平移
-- 验证平移功能正常
+**步骤3：类型筛选验证**
+- 勾选/取消勾选实体类型
+- 验证图谱节点按筛选条件显示/隐藏
 
-**步骤4：节点搜索验证**
-- 在搜索框输入节点名称
-- 点击"搜索"按钮
-- 验证搜索结果正确
-- 验证节点高亮显示
+**步骤4：路径查询验证**
+- 选择起始节点和目标节点
+- 点击查询 → 验证路径高亮显示
 
-**步骤5：路径查询验证**
-- 输入起始节点和目标节点
-- 点击"查询路径"按钮
-- 验证路径正确显示
-- 验证路径高亮显示
-
-**步骤6：关系查询验证**
-- 选择关系类型
-- 查询相关节点
-- 验证关系正确显示
+**步骤5：搜索联动验证**
+- 在搜索框输入关键词
+- 切换到图谱视图 → 验证图谱按关键词过滤
 
 **用户反馈点**:
-- [ ] 图谱展示正常
-- [ ] 节点展示正常
-- [ ] 关系展示正常
-- [ ] 节点交互正常
-- [ ] 图谱缩放平移正常
-- [ ] 节点搜索正常
-- [ ] 路径查询正常
+- [ ] 图谱Tab切换流畅
+- [ ] 图谱展示美观、布局合理
+- [ ] 节点交互体验好
+- [ ] 类型筛选直观
+- [ ] 路径查询有用
 - [ ] 需要改进的地方：___________
 
 ---
@@ -2183,6 +2248,8 @@ docker-compose up -d
 ### 7.1 任务统计
 - **总功能模块数**: 10个
 - **总任务数**: 约200+个
+- **已完成模块**: 模块1-7（含 2.5/3.5/3.6/3.7/4.5/5.5/5.6 子模块）— **全部核心功能开发完成**
+- **待完成模块**: 模块8（端到端集成测试）、模块9（Docker部署）、模块10（文档完善）
 - **前后端一体化模块**: 8个
 - **集成测试模块**: 1个
 - **部署配置模块**: 1个
@@ -2206,9 +2273,24 @@ docker-compose up -d
 - **总计**: 11-13周
 
 ### 7.4 当前状态
-- **已完成**: 项目清理、架构重构、文档更新、功能模块1（文档上传+下载修复）、功能模块2（文档分类管理）、功能模块3（文档标签管理）、功能模块2.5（分类与标签集成到上传/列表页面）、功能模块3.5（数据分类分级管理）、功能模块3.6（数据分类维度增强）、功能模块3.7（文档管理模块优化 P0+P1+P2）、功能模块4（文档搜索/ES全文检索）、功能模块4.5（Spring Boot 3.x 升级）、功能模块5（AI对话功能）、**功能模块5.5（AI智能标签提取）**
-- **下一步**: **功能模块6（知识图谱/知识库管理）**
-- **待开始**: 功能模块6-10
+- **已完成**:
+  - 项目清理、架构重构、文档更新
+  - 功能模块1（文档上传+下载修复）
+  - 功能模块2（文档分类管理）
+  - 功能模块2.5（分类与标签集成到上传/列表页面）
+  - 功能模块3（文档标签管理）
+  - 功能模块3.5（数据分类分级管理）
+  - 功能模块3.6（数据分类维度增强）
+  - 功能模块3.7（文档管理模块优化 P0+P1+P2 全部完成）
+  - 功能模块4（文档搜索/ES全文检索）
+  - 功能模块4.5（Spring Boot 3.x 升级）
+  - 功能模块5（AI对话功能 — Ollama + 多模型支持）
+  - 功能模块5.5（AI智能标签提取）
+  - 功能模块5.6（AI标签提取增强 — 文档内容分析）
+  - 功能模块6（文档向量化+智能搜索统一）
+  - **功能模块7（知识图谱完整功能 — 嵌入搜索页+独立管理页面+实体提取+关系发现+相关文档推荐+集成测试 ✅）**
+- **下一步**: **功能模块8（端到端集成测试阶段）**
+- **待开始**: 功能模块9（Docker部署配置）、功能模块10（文档完善）
 
 ---
 
@@ -2537,6 +2619,7 @@ npx playwright test tests/document-menu-refactor.spec.ts --config=playwright-sim
 
 ---
 
-**文档状态**: 功能模块1-5.6 已全部完成；下一步执行功能模块6（文档向量化 + 智能搜索统一入口）
-**最后更新**: 2026-05-04
+**文档状态**: 功能模块1-7.3 已完成（后端+前端开发+Playwright自动化测试增强）；下一步执行功能模块7.5（图谱优化）或功能模块8（集成测试）
+**最后更新**: 2026-05-05
 **设计变更**: 文档即知识 — 上传自动向量化，移除独立知识库管理页面，分段集成到文档详情页
+**最新进展**: 知识图谱 Playwright 测试增强为 6 阶段完整流程（API验证+图谱创建+前端渲染+交互+端到端+独立页面），6 passed (2.5m)

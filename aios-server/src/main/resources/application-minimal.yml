@@ -7,6 +7,10 @@ spring:
     exclude:
       - cn.iocoder.aios.framework.datapermission.config.AiosDataPermissionAutoConfiguration
       - cn.iocoder.aios.framework.datapermission.config.AiosDeptDataPermissionAutoConfiguration
+      # 排除 Neo4j 自动配置（Neo4j 未启用时避免连接失败）
+      - org.springframework.boot.autoconfigure.data.neo4j.Neo4jDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.neo4j.Neo4jReactiveDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.neo4j.Neo4jAutoConfiguration
 
 # 芋道配置项
 aios:
@@ -15,6 +19,10 @@ aios:
   security:
     mock-enable: true
   demo: false
+  # 图谱配置
+  graph:
+    neo4j:
+      enabled: false  # Neo4j 默认关闭，启用时设为 true 并取消排除 Neo4j AutoConfiguration
 
 # 日志配置
 logging:

@@ -6,6 +6,7 @@ import cn.iocoder.aios.module.document.controller.admin.vo.document.DocumentCrea
 import cn.iocoder.aios.module.document.controller.admin.vo.document.DocumentPageReqVO;
 import cn.iocoder.aios.module.document.controller.admin.vo.document.DocumentUpdateReqVO;
 import cn.iocoder.aios.module.document.dal.dataobject.DocumentDO;
+import cn.iocoder.aios.module.document.dal.dataobject.DocumentTagDO;
 import cn.iocoder.aios.module.document.dal.mysql.DocumentMapper;
 import cn.iocoder.aios.module.document.enums.ErrorCodeConstants;
 import cn.iocoder.aios.module.document.event.DocumentChangeEvent;
@@ -48,6 +49,9 @@ public class DocumentServiceImpl implements DocumentService {
     @Resource
     private ApplicationEventPublisher eventPublisher;
 
+    @Resource
+    private DocumentTagService tagService;
+
     @Override
     public Long createDocument(DocumentCreateReqVO createReqVO) {
         // 插入
@@ -69,6 +73,24 @@ public class DocumentServiceImpl implements DocumentService {
             }
         }
         documentMapper.insert(document);
+        // 绑定标签（在发布事件之前，确保 listener 能读到标签）
+        try {
+            if (createReqVO.getTagNames() != null && !createReqVO.getTagNames().isEmpty()) {
+                for (String tagName : createReqVO.getTagNames()) {
+                    Long tagId = tagService.getOrCreateByName(tagName);
+                    if (tagId != null) {
+                        tagService.bindTagToDocument(document.getId(), tagId);
+                    }
+                }
+            }
+            if (createReqVO.getTagIds() != null) {
+                for (Long tagId : createReqVO.getTagIds()) {
+                    tagService.bindTagToDocument(document.getId(), tagId);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("文档创建时绑定标签失败: {}", e.getMessage());
+        }
         // 发布文档创建事件
         eventPublisher.publishEvent(new DocumentChangeEvent(this, DocumentChangeEvent.ACTION_CREATE, document.getId()));
         // 返回
@@ -82,6 +104,32 @@ public class DocumentServiceImpl implements DocumentService {
         // 更新
         DocumentDO updateObj = BeanUtils.toBean(updateReqVO, DocumentDO.class);
         documentMapper.updateById(updateObj);
+        // 更新标签绑定（先删后增）
+        if (updateReqVO.getTagIds() != null || updateReqVO.getTagNames() != null) {
+            try {
+                List<DocumentTagDO> oldTags = tagService.getTagsByDocumentId(updateReqVO.getId());
+                if (oldTags != null) {
+                    for (DocumentTagDO oldTag : oldTags) {
+                        tagService.unbindTagFromDocument(updateReqVO.getId(), oldTag.getId());
+                    }
+                }
+                if (updateReqVO.getTagNames() != null && !updateReqVO.getTagNames().isEmpty()) {
+                    for (String tagName : updateReqVO.getTagNames()) {
+                        Long tagId = tagService.getOrCreateByName(tagName);
+                        if (tagId != null) {
+                            tagService.bindTagToDocument(updateReqVO.getId(), tagId);
+                        }
+                    }
+                }
+                if (updateReqVO.getTagIds() != null) {
+                    for (Long tagId : updateReqVO.getTagIds()) {
+                        tagService.bindTagToDocument(updateReqVO.getId(), tagId);
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("文档更新时绑定标签失败: {}", e.getMessage());
+            }
+        }
         // 发布文档更新事件
         eventPublisher.publishEvent(new DocumentChangeEvent(this, DocumentChangeEvent.ACTION_UPDATE, updateReqVO.getId()));
     }

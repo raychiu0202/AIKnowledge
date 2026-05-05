@@ -34,12 +34,16 @@
 ## 🚀 快速开始
 
 ### 环境要求
-- JDK 17+ / Maven 3.9+ / MySQL 8.0+ / Redis 6.0+ / Node.js 18+
+- **JDK 17+**（⚠️ 系统默认可能是 JDK 8，编译前必须设置 JAVA_HOME）
+- Maven 3.9+ / MySQL 8.0+ / Redis 6.0+ / Node.js 18+
 
 ### 启动后端
 ```bash
+# ⚠️ 编译前设置 JDK 17（macOS + Homebrew）
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+
 mvn clean compile -Dmaven.test.skip=true
-mvn spring-boot:run -pl aios-server
+mvn spring-boot:run -pl aios-server -Dspring-boot.run.profiles=minimal
 ```
 
 ### 启动前端
@@ -100,9 +104,10 @@ cd aios-ui-admin-vue3 && pnpm install && pnpm dev
 |     | 功能     | 描述                            |
 |-----|--------|-------------------------------|
 | 🚀  | 统一搜索  | ES 关键词检索 + 向量语义检索 + AI 回答，一个入口满足所有搜索需求 |
+| 🚀  | 三种视图  | 列表视图（AI回答+文档列表）、图谱视图（知识图谱可视化）、对话视图（AI多轮对话） |
 | 🚀  | AI 回答  | 基于知识库检索自动生成总结回答，附带引用来源      |
 | 🚀  | 搜索历史  | 记录用户的搜索历史，方便快速重复搜索         |
-| 🚀  | 索引同步  | 自动同步文档变更到搜索引擎索引            |
+| 🚀  | 索引同步  | 文档变更时自动同步 ES 索引            |
 | 🚀  | 高级筛选  | 支持按分类、标签、密级、数据分类等维度筛选搜索结果 |
 
 ### 基础设施
@@ -134,19 +139,27 @@ cd aios-ui-admin-vue3 && pnpm install && pnpm dev
 
 |     | 功能     | 描述                            |
 |-----|--------|-------------------------------|
-| 🚀  | 节点查询  | 查询知识图谱中的实体节点信息            |
-| 🚀  | 邻居查询  | 查询节点的关联节点，展示节点间的关系网络        |
-| 🚀  | 路径查询  | 查询两个节点之间的关系路径，支持最短路径查询      |
-| 🚀  | 关系管理  | 管理节点之间的关系类型和权重            |
-| 🚀  | 图谱可视化  | 可视化展示知识图谱，支持缩放、拖拽、筛选等交互操作 |
-| 🚀  | 图谱统计  | 统计知识图谱的节点数、关系数、度分布等信息      |
-| 🚀  | 图谱导出  | 支持导出知识图谱数据为常见格式（JSON、CSV等）   |
+| 🚀  | 图谱可视化  | ECharts 力导向图可视化，支持缩放、拖拽、筛选、路径查询 |
+| 🚀  | 节点管理  | 搜索/创建/编辑/删除节点，按7种实体类型筛选     |
+| 🚀  | 关系管理  | 搜索/创建/删除关系，按10种关系类型筛选       |
+| 🚀  | 自动同步  | 文档上传/更新/删除时自动同步图谱节点和关系      |
+| 🚀  | 实体提取  | AI 自动从文档中提取人员/概念/部门等实体（可选）  |
+| 🚀  | 关系发现  | AI 自动发现文档间相似/引用关系（可选）       |
+| 🚀  | 相关文档  | 基于图谱关系推荐关联文档（一度+二度关系追踪）   |
+| 🚀  | 路径查询  | 查询两个节点之间的最短路径，支持高亮显示        |
+| 🚀  | 批量导入  | 支持 CSV 格式批量导入节点和关系数据         |
 
 ### AI 大模型
 
-![功能图](/.image/common/ai-feature.png)
-
-![功能图](/.image/common/ai-preview.gif)
+|     | 功能     | 描述                            |
+|-----|--------|-------------------------------|
+| 🚀  | AI 对话  | 基于 RAG 的多轮对话，自动检索已发布文档，流式回复  |
+| 🚀  | AI 绘图  | Midjourney 图片生成             |
+| 🚀  | AI 音乐  | Suno 音乐生成                   |
+| 🚀  | AI 写作  | AI 辅助写作                     |
+| 🚀  | 智能标签  | AI 自动分析文档标题/内容，推荐标签        |
+| 🚀  | 多模型支持  | OpenAI / Ollama / 智谱 / DeepSeek 等 20+ 平台 |
+| 🚀  | 模型管理  | 配置 API Key、模型参数、角色设定        |
 
 ## 🐨 技术栈
 
@@ -156,11 +169,11 @@ cd aios-ui-admin-vue3 && pnpm install && pnpm dev
 | `aios-framework` | 核心框架 | 系统基础功能和安全认证 |
 | `aios-module-system` | 系统管理 | 用户、角色、权限、部门管理 |
 | `aios-module-infra` | 基础设施 | 文件上传、代码生成、监控等 |
-| `aios-module-ai` | AI 模块 | RAG 问答、智能推荐、大模型调用 |
-| `aios-module-document` | 文档管理 | 文档上传、下载、预览、版本管理 |
-| `aios-module-search` | 搜索模块 | 智能搜索（ES + 向量 + AI 回答统一入口） |
-| `aios-module-knowledge-graph` | 知识图谱 | 实体关系建模、Neo4j 操作、图谱可视化 |
-| `aios-server` | 主服务 | 应用启动入口和 API 网关 |
+| `aios-module-ai` | AI 模块 | AI 对话、绘图、音乐、写作、多模型支持、RAG 问答 |
+| `aios-module-document` | 文档管理 | 文档上传/下载/预览、分类标签、密级管理、数据分类分级、AI 标签推荐 |
+| `aios-module-search` | 搜索模块 | 智能搜索（ES 关键词 + 向量语义 + AI 回答统一入口） |
+| `aios-module-knowledge-graph` | 知识图谱 | 实体关系建模、图谱可视化、路径查询、自动同步、实体提取 |
+| `aios-server` | 主服务 | 应用启动入口（Spring Boot 单体模式） |
 | `aios-ui-admin-vue3` | 前端 Vue3 | 管理后台前端 |
 
 ## 🛠️ 技术栈
@@ -192,7 +205,7 @@ cd aios-ui-admin-vue3 && pnpm install && pnpm dev
 | [Vue Router](https://router.vuejs.org/) | 路由管理 | 4.4.5 |
 | [Pinia](https://pinia.vuejs.org/) | 状态管理 | 2.1.7 |
 | [Axios](https://axios-http.com/) | HTTP 客户端 | 1.9.0 |
-| [ECharts](https://echarts.apache.org/) | 图表库 | 5.5.0 |
+| [ECharts](https://echarts.apache.org/) | 图表库 + 知识图谱可视化 | 5.5.0 |
 
 ## 🐷 演示图
 

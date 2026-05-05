@@ -70,82 +70,98 @@
         </div>
       </div>
 
-      <!-- AI 回答区域 -->
-      <div v-if="aiAnswer" class="ai-answer-section">
-        <div class="ai-answer-header">
-          <el-icon :size="18"><ChatDotRound /></el-icon>
-          <span>AI 回答（基于知识库检索）</span>
-        </div>
-        <div class="ai-answer-content">
-          <div class="ai-answer-text" v-html="formatAiAnswer(aiAnswer)"></div>
-          <div v-if="aiSources.length > 0" class="ai-sources">
-            <el-icon><Document /></el-icon>
-            <span>来源：{{ aiSources.join(' / ') }}</span>
-          </div>
-        </div>
-        <div class="ai-answer-actions">
-          <el-button type="primary" link @click="goToChat">
-            继续追问 → 进入 AI 对话
-          </el-button>
-        </div>
+      <!-- 视图切换 Tab -->
+      <div v-if="hasSearched" class="view-tabs">
+        <el-radio-group v-model="activeView" size="default">
+          <el-radio-button value="list">列表</el-radio-button>
+          <el-radio-button value="graph">图谱</el-radio-button>
+        </el-radio-group>
       </div>
 
-      <!-- 搜索结果 - 文档列表 -->
-      <div v-if="searchResults.length > 0" class="search-results">
-        <div class="result-count">
-          找到 {{ totalResults }} 个相关文档
+      <!-- 列表视图 -->
+      <template v-if="activeView === 'list'">
+        <!-- AI 回答区域 -->
+        <div v-if="aiAnswer" class="ai-answer-section">
+          <div class="ai-answer-header">
+            <el-icon :size="18"><ChatDotRound /></el-icon>
+            <span>AI 回答（基于知识库检索）</span>
+          </div>
+          <div class="ai-answer-content">
+            <div class="ai-answer-text" v-html="formatAiAnswer(aiAnswer)"></div>
+            <div v-if="aiSources.length > 0" class="ai-sources">
+              <el-icon><Document /></el-icon>
+              <span>来源：{{ aiSources.join(' / ') }}</span>
+            </div>
+          </div>
+          <div class="ai-answer-actions">
+            <el-button type="primary" link @click="goToChat">
+              继续追问 → 进入 AI 对话
+            </el-button>
+          </div>
         </div>
-        <el-card
-          v-for="item in searchResults"
-          :key="item.docId"
-          class="result-item"
-          shadow="hover"
-        >
-          <div class="result-title">
-            <span v-html="item.title"></span>
-          </div>
-          <div class="result-summary" v-if="item.highlight || item.content">
-            <span v-html="item.highlight || item.content"></span>
-          </div>
-          <div class="result-meta">
-            <el-tag v-if="item.categoryName" size="small" type="info">{{ item.categoryName }}</el-tag>
-            <el-tag v-if="item.secretLevel" size="small" :type="(secretLevelType(item.secretLevel) as any)">
-              {{ secretLevelName(item.secretLevel) }}
-            </el-tag>
-            <el-tag
-              v-for="tag in (item.tags || [])"
-              :key="tag"
-              size="small"
-              effect="plain"
-            >
-              {{ tag }}
-            </el-tag>
-            <span class="meta-item" v-if="item.uploadTime">{{ formatDate(item.uploadTime) }}</span>
-            <span class="meta-item" v-if="item.similarity">相似度：{{ (item.similarity * 100).toFixed(1) }}%</span>
-            <span class="meta-item" v-else>相关度：{{ (item.score || 0).toFixed(2) }}</span>
-          </div>
-          <div class="result-actions">
-            <el-button link type="primary" size="small" @click="viewDocument(item.docId)">查看</el-button>
-          </div>
-        </el-card>
 
-        <!-- 分页 -->
-        <div class="pagination-area" v-if="totalResults > pageSize">
-          <el-pagination
-            v-model:current-page="currentPage"
-            :page-size="pageSize"
-            :total="totalResults"
-            layout="prev, pager, next"
-            @current-change="handlePageChange"
-          />
+        <!-- 搜索结果 - 文档列表 -->
+        <div v-if="searchResults.length > 0" class="search-results">
+          <div class="result-count">
+            找到 {{ totalResults }} 个相关文档
+          </div>
+          <el-card
+            v-for="item in searchResults"
+            :key="item.docId"
+            class="result-item"
+            shadow="hover"
+          >
+            <div class="result-title">
+              <span v-html="item.title"></span>
+            </div>
+            <div class="result-summary" v-if="item.highlight || item.content">
+              <span v-html="item.highlight || item.content"></span>
+            </div>
+            <div class="result-meta">
+              <el-tag v-if="item.categoryName" size="small" type="info">{{ item.categoryName }}</el-tag>
+              <el-tag v-if="item.secretLevel" size="small" :type="(secretLevelType(item.secretLevel) as any)">
+                {{ secretLevelName(item.secretLevel) }}
+              </el-tag>
+              <el-tag
+                v-for="tag in (item.tags || [])"
+                :key="tag"
+                size="small"
+                effect="plain"
+              >
+                {{ tag }}
+              </el-tag>
+              <span class="meta-item" v-if="item.uploadTime">{{ formatDate(item.uploadTime) }}</span>
+              <span class="meta-item" v-if="item.similarity">相似度：{{ (item.similarity * 100).toFixed(1) }}%</span>
+              <span class="meta-item" v-else>相关度：{{ (item.score || 0).toFixed(2) }}</span>
+            </div>
+            <div class="result-actions">
+              <el-button link type="primary" size="small" @click="viewDocument(item.docId)">查看</el-button>
+            </div>
+          </el-card>
+
+          <!-- 分页 -->
+          <div class="pagination-area" v-if="totalResults > pageSize">
+            <el-pagination
+              v-model:current-page="currentPage"
+              :page-size="pageSize"
+              :total="totalResults"
+              layout="prev, pager, next"
+              @current-change="handlePageChange"
+            />
+          </div>
         </div>
-      </div>
 
-      <!-- 无结果提示 -->
-      <el-empty
-        v-else-if="hasSearched && searchResults.length === 0 && !aiAnswer"
-        description="没有找到相关文档"
-      />
+        <!-- 无结果提示 -->
+        <el-empty
+          v-else-if="hasSearched && searchResults.length === 0 && !aiAnswer"
+          description="没有找到相关文档"
+        />
+      </template>
+
+      <!-- 图谱视图 -->
+      <template v-if="activeView === 'graph' && hasSearched">
+        <GraphView :keyword="searchKeyword" />
+      </template>
     </el-card>
   </ContentWrap>
 </template>
@@ -161,6 +177,7 @@ import {
   type SearchReqVO,
   type SearchResultVO
 } from '@/api/search/search'
+import GraphView from './components/GraphView.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -174,6 +191,9 @@ const searching = ref(false)
 const currentPage = ref(1)
 const pageSize = ref(20)
 const totalResults = ref(0)
+
+// 视图切换
+const activeView = ref<'list' | 'graph'>('list')
 
 // AI 回答状态
 const aiAnswer = ref('')
@@ -350,6 +370,12 @@ onMounted(() => {
   .filter-toggle {
     margin-bottom: 12px;
     text-align: right;
+  }
+
+  .view-tabs {
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: center;
   }
 
   .filter-area {
